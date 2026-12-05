@@ -27,7 +27,7 @@ jobs:
       - name: Prepare Web Assets & Capacitor Project
         run: |
           mkdir -p www
-          cp index.html login.html calling.js config-fcm.js www/
+          cp *.html *.css *.js www/ 2>/dev/null || true
           npm init -y
           npm install @capacitor/core @capacitor/cli @capacitor/android
           npx cap init "VYBE" "com.vybe.liquidglass" --web-dir=www
