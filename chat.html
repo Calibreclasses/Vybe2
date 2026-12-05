@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>VYBE - Chat Room</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    .call-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: linear-gradient(180deg, #0f172a 0%, #090d16 100%);
+      z-index: 999;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: center;
+      padding: 60px 20px;
+    }
+    .call-circle {
+      width: 100px;
+      height: 100px;
+      border-radius: 50%;
+      background: var(--accent-glow);
+      border: 2px solid var(--accent);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 30px;
+      font-weight: 800;
+      color: var(--accent);
+      margin: 0 auto 16px auto;
+    }
+    .ctrl-round {
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      border: none;
+      font-size: 20px;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Chat Top Header -->
+  <header class="app-header">
+    <div style="display: flex; align-items: center; gap: 12px;">
+      <a href="index.html" style="text-decoration: none; color: var(--accent); font-size: 22px; font-weight: bold;">←</a>
+      <div>
+        <div id="chatUserName" style="font-weight: 700; font-size: 16px;">User #0000</div>
+        <div style="font-size: 11px; color: var(--green);">● Online</div>
+      </div>
+    </div>
+    <div style="display: flex; gap: 8px;">
+      <button id="favBtn" class="btn-dark" style="padding: 8px 10px; border-radius: 10px;" onclick="handleFavToggle()">☆</button>
+      <button class="btn-green" style="padding: 8px 12px; border-radius: 10px;" onclick="startLiveCall('Audio')">📞</button>
+      <button class="btn" style="padding: 8px 12px; border-radius: 10px;" onclick="startLiveCall('Video')">📹</button>
+    </div>
+  </header>
+
+  <!-- Chat Messages Area -->
+  <div class="chat-messages" id="chatBox"></div>
+
+  <!-- Quick Reaction Bar -->
+  <div style="background: var(--bg-card); padding: 6px 14px; display: flex; gap: 12px; border-top: 1px solid var(--border); font-size: 18px;">
+    <span style="cursor:pointer;" onclick="sendQuickEmoji('❤️')">❤️</span>
+    <span style="cursor:pointer;" onclick="sendQuickEmoji('😂')">😂</span>
+    <span style="cursor:pointer;" onclick="sendQuickEmoji('🔥')">🔥</span>
+    <span style="cursor:pointer;" onclick="sendQuickEmoji('👍')">👍</span>
+    <span style="cursor:pointer;" onclick="sendQuickEmoji('😎')">😎</span>
+  </div>
+
+  <!-- Message Input Footer -->
+  <div class="chat-footer">
+    <input type="text" id="msgInput" placeholder="मैसेज लिखें...">
+    <button class="btn" onclick="handleSend()">भेजें</button>
+  </div>
+
+  <!-- Active Call Fullscreen Overlay -->
+  <div id="callOverlay" class="call-overlay">
+    <div style="text-align: center;">
+      <div class="call-circle" id="callCircleCode">#0000</div>
+      <h2 id="callTargetTitle">User #0000</h2>
+      <p id="callModeText" style="color: var(--accent); margin-top: 6px;">Audio Call • Connected</p>
+      <p id="callTimerText" style="color: var(--text-muted); margin-top: 6px; font-size: 15px;">00:00</p>
+    </div>
+    <div style="display: flex; gap: 20px;">
+      <button id="muteToggleBtn" class="ctrl-round btn-dark" onclick="toggleMic()">🎤</button>
+      <button class="ctrl-round btn-dark" onclick="alert('कॉल में नया 4-डिजिट यूज़र जोड़ने का विकल्प तैयार है!')">➕</button>
+      <button class="ctrl-round btn-red" onclick="endLiveCall()">📵</button>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+  <script>
+    if (!isLoggedIn()) window.location.href = 'login.html';
+
+    const params = new URLSearchParams(window.location.search);
+    const friendCode = params.get('code');
+    if (!friendCode) window.location.href = 'index.html';
+
+    document.getElementById('chatUserName').innerText = 'User #' + friendCode;
+    updateFavStar();
+
+    document.getElementById('msgInput').addEventListener('keydown', function(e) {
+      if (e.key === 'Enter') handleSend();
+    });
+
+    function updateFavStar() {
+      const isFav = getFavourites().includes(friendCode);
+      const btn = document.getElementById('favBtn');
+      btn.innerText = isFav ? '⭐' : '☆';
+      btn.style.color = isFav ? '#facc15' : '#fff';
+    }
+
+    function handleFavToggle() {
+      toggleFavourite(friendCode);
+      updateFavStar();
+    }
+
+    function renderChat() {
+      const box = document.getElementById('chatBox');
+      const msgs = getMessages(friendCode);
+      if (msgs.length === 0) {
+        box.innerHTML = `<div style="text-align:center; color:var(--text-muted); font-size:13px; margin-top:30px;">User #${friendCode} के साथ आपकी प्राइवेट चैट शुरू हो गई है।</div>`;
+        return;
+      }
+      box.innerHTML = msgs.map(m => {
+        const cls = m.sender === getMyCode() ? 'me' : 'them';
+        return `
+          <div class="bubble ${cls}">
+            ${m.text}
+            <div style="font-size:10px; opacity:0.7; text-align:right; margin-top:4px;">${m.time}</div>
+          </div>`;
+      }).join('');
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function handleSend() {
+      const input = document.getElementById('msgInput');
+      const txt = input.value.trim();
+      if (!txt) return;
+      saveMessage(friendCode, txt);
+      input.value = '';
+      renderChat();
+    }
+
+    function sendQuickEmoji(emoji) {
+      saveMessage(friendCode, emoji);
+      renderChat();
+    }
+
+    // Call Logic
+    let callTimer = null, seconds = 0, muted = false;
+
+    function startLiveCall(type) {
+      document.getElementById('callCircleCode').innerText = '#' + friendCode;
+      document.getElementById('callTargetTitle').innerText = 'User #' + friendCode;
+      document.getElementById('callModeText').innerText = type + ' Call • Connected';
+      document.getElementById('callOverlay').style.display = 'flex';
+      addCallLog(friendCode, type);
+
+      seconds = 0;
+      document.getElementById('callTimerText').innerText = '00:00';
+      clearInterval(callTimer);
+      callTimer = setInterval(() => {
+        seconds++;
+        const m = String(Math.floor(seconds / 60)).padStart(2, '0');
+        const s = String(seconds % 60).padStart(2, '0');
+        document.getElementById('callTimerText').innerText = `${m}:${s}`;
+      }, 1000);
+    }
+
+    function endLiveCall() {
+      clearInterval(callTimer);
+      document.getElementById('callOverlay').style.display = 'none';
+    }
+
+    function toggleMic() {
+      muted = !muted;
+      const btn = document.getElementById('muteToggleBtn');
+      btn.innerText = muted ? '🔇' : '🎤';
+      btn.style.background = muted ? 'var(--red)' : 'var(--bg-input)';
+    }
+
+    renderChat();
+  </script>
+</body>
+</html>
