@@ -1,5 +1,5 @@
 // =========================================================
-// VYBE - Firebase Setup, 4-Digit Auth & Flicker-Free Guard
+// VYBE - Firebase Auth (Phone OTP, Google, Email & Mobile Index)
 // =========================================================
 
 const firebaseConfig = {
@@ -13,12 +13,6 @@ const firebaseConfig = {
   measurementId: "G-FXXEKVD93R"
 };
 
-// लॉगिन चेक होने तक चैट स्क्रीन (index.html) की झलक रोकने के लिए तुरंत छिपाएं
-const isLoginPageInit = window.location.pathname.endsWith('login.html');
-if (!isLoginPageInit) {
-  document.documentElement.style.visibility = 'hidden';
-}
-
 if (!firebase.apps.length) {
   firebase.initializeApp(firebaseConfig);
 }
@@ -26,29 +20,33 @@ const auth = firebase.auth();
 const db = firebase.database();
 const storage = firebase.storage();
 
+// Normalize any phone string to clean 10 digits (e.g. "+919876543210" -> "9876543210")
+function normalizePhone10(raw) {
+  const digits = (raw || '').replace(/\D/g, '');
+  return digits.length > 10 ? digits.slice(-10) : digits;
+}
+
 // 1. Multi-Language Dictionary (English, Hindi, Hinglish)
 const VYBE_LANG = {
   en: {
     enter_pin: "Enter 4-Digit App PIN",
-    search_chats: "Search name or 4-digit code...",
+    search_chats: "Search name or mobile number...",
     status_title: "Status (24h)",
     add_status: "My Status",
     channels_title: "Channels",
     comm_title: "Communities & Groups",
-    comm_desc: "Create groups using 4-digit codes, run polls, and broadcast updates.",
+    comm_desc: "Create groups using mobile numbers, run polls, and broadcast updates.",
     new_group: "+ Create New Group",
     call_btn: "Call",
     sched_btn: "Schedule",
     keypad_btn: "Keypad",
     fav_btn: "Favourites",
     recent_calls: "Recent Calls",
-    change_code: "Change 4-Digit Code",
-    share_id: "Share ID",
+    update_phone: "Update Mobile Number",
+    share_id: "Share My Number",
     app_lang: "App Language",
-    single_theme: "Single-Color Theme",
     ghost_mode: "Ghost Mode (Hide Online & Ticks)",
     app_lock: "App Lock (4-Digit PIN)",
-    disappear_msg: "Disappearing Messages",
     export_chat: "Export Chat Backup",
     logout_btn: "Logout",
     tab_chats: "Chats",
@@ -58,25 +56,23 @@ const VYBE_LANG = {
   },
   hi: {
     enter_pin: "4-अंकों का ऐप पिन डालें",
-    search_chats: "नाम या 4-अंकों का कोड खोजें...",
+    search_chats: "नाम या मोबाइल नंबर खोजें...",
     status_title: "स्टेटस (24 घंटे)",
     add_status: "मेरा स्टेटस",
     channels_title: "चैनल्स",
     comm_title: "कम्युनिटी और ग्रुप",
-    comm_desc: "4-अंकों के कोड से ग्रुप बनाएं, पोल चलाएं और अपडेट भेजें।",
+    comm_desc: "मोबाइल नंबर से ग्रुप बनाएं, पोल चलाएं और अपडेट भेजें।",
     new_group: "+ नया ग्रुप बनाएं",
     call_btn: "कॉल",
     sched_btn: "शेड्यूल",
     keypad_btn: "कीपैड",
     fav_btn: "पसंदीदा",
     recent_calls: "हालिया कॉल",
-    change_code: "4-अंक कोड बदलें",
-    share_id: "ID शेयर करें",
+    update_phone: "मोबाइल नंबर अपडेट करें",
+    share_id: "मेरा नंबर शेयर करें",
     app_lang: "ऐप की भाषा",
-    single_theme: "एक-रंग थीम",
     ghost_mode: "घोस्ट मोड (ऑनलाइन और टिक छिपाएं)",
     app_lock: "ऐप लॉक (4-अंक पिन)",
-    disappear_msg: "गायब होने वाले मैसेज",
     export_chat: "चैट बैकअप डाउनलोड करें",
     logout_btn: "लॉग आउट",
     tab_chats: "चैट्स",
@@ -86,25 +82,23 @@ const VYBE_LANG = {
   },
   hinglish: {
     enter_pin: "4-Digit App PIN Daalein",
-    search_chats: "Naam ya 4-digit code search karein...",
+    search_chats: "Naam ya mobile number search karein...",
     status_title: "Status (24h)",
     add_status: "Mera Status",
     channels_title: "Channels",
     comm_title: "Communities & Groups",
-    comm_desc: "4-digit code se group banayein, polls aur updates bhejein.",
+    comm_desc: "Mobile number se group banayein, polls aur updates bhejein.",
     new_group: "+ Naya Group Banayein",
     call_btn: "Call",
     sched_btn: "Schedule",
     keypad_btn: "Keypad",
     fav_btn: "Favourites",
     recent_calls: "Recent Calls",
-    change_code: "4-Digit Code Badlein",
-    share_id: "ID Share Karein",
+    update_phone: "Mobile Number Update Karein",
+    share_id: "Mera Number Share Karein",
     app_lang: "App Language",
-    single_theme: "Single-Color Theme",
     ghost_mode: "Ghost Mode (Online & Ticks Chhupayein)",
     app_lock: "App Lock (4-Digit PIN)",
-    disappear_msg: "Disappearing Messages",
     export_chat: "Chat Backup Export Karein",
     logout_btn: "Logout",
     tab_chats: "Chats",
@@ -137,13 +131,20 @@ function cycleAppLanguage() {
   applyLanguage(next);
 }
 
-// 2. Login Page Helpers (login.html)
+// 2. Login Tabs Switcher (Phone OTP / Email / Sign Up)
 function toggleAuthTab(mode) {
-  const isLogin = mode === 'login';
-  document.getElementById('loginForm').style.display = isLogin ? 'block' : 'none';
-  document.getElementById('signupForm').style.display = isLogin ? 'none' : 'block';
-  document.getElementById('tabLoginBtn').className = isLogin ? 'btn-primary' : 'btn-glass';
-  document.getElementById('tabSignupBtn').className = isLogin ? 'btn-glass' : 'btn-primary';
+  const phoneForm = document.getElementById('phoneForm');
+  const loginForm = document.getElementById('loginForm');
+  const signupForm = document.getElementById('signupForm');
+  if (!phoneForm || !loginForm || !signupForm) return;
+
+  phoneForm.style.display = mode === 'phone' ? 'block' : 'none';
+  loginForm.style.display = mode === 'login' ? 'block' : 'none';
+  signupForm.style.display = mode === 'signup' ? 'block' : 'none';
+
+  document.getElementById('tabPhoneBtn').className = mode === 'phone' ? 'btn-primary' : 'btn-glass';
+  document.getElementById('tabLoginBtn').className = mode === 'login' ? 'btn-primary' : 'btn-glass';
+  document.getElementById('tabSignupBtn').className = mode === 'signup' ? 'btn-primary' : 'btn-glass';
 }
 
 function previewSignupDP(e) {
@@ -159,27 +160,120 @@ function previewSignupDP(e) {
   reader.readAsDataURL(file);
 }
 
-async function handleSignup() {
-  const name = document.getElementById('regName').value.trim();
-  const email = document.getElementById('regEmail').value.trim();
-  const pass = document.getElementById('regPass').value;
-  let code = document.getElementById('regCode').value.trim();
-  const dpFile = document.getElementById('regDpFile').files[0];
+// Save or Update User Profile with Mobile Number Index
+async function ensureUserProfile(user, fallbackName, customPhone) {
+  const snap = await db.ref('users/' + user.uid).once('value');
+  const phone10 = normalizePhone10(customPhone || user.phoneNumber || '');
 
-  if (!name || !email || pass.length < 6) {
-    return alert("कृपया नाम, ईमेल और कम से कम 6 अक्षरों का पासवर्ड डालें।");
+  if (!snap.exists()) {
+    await db.ref('users/' + user.uid).set({
+      uid: user.uid,
+      name: user.displayName || fallbackName || (phone10 ? 'User ' + phone10.slice(-4) : 'VYBE User'),
+      email: user.email || '',
+      phone: phone10,
+      photoURL: user.photoURL || '',
+      bio: 'Hey there! I am using VYBE.',
+      online: true,
+      lastSeen: Date.now()
+    });
+    if (phone10) {
+      await db.ref('phones/' + phone10).set(user.uid);
+    }
+  } else if (phone10 && !snap.val().phone) {
+    await db.ref('users/' + user.uid + '/phone').set(phone10);
+    await db.ref('phones/' + phone10).set(user.uid);
+  }
+}
+
+// 3. Phone OTP Authentication
+let phoneConfirmationResult = null;
+let recaptchaVerifierInstance = null;
+
+function initRecaptcha() {
+  if (!recaptchaVerifierInstance && document.getElementById('recaptcha-container')) {
+    recaptchaVerifierInstance = new firebase.auth.RecaptchaVerifier('recaptcha-container', {
+      size: 'invisible'
+    });
+  }
+  return recaptchaVerifierInstance;
+}
+
+async function handleSendPhoneOTP() {
+  const cc = (document.getElementById('countryCodeInput').value || '+91').trim();
+  const num = normalizePhone10(document.getElementById('phoneNumInput').value);
+  const btn = document.getElementById('sendOtpBtn');
+
+  if (num.length !== 10) {
+    return alert("कृपया 10 अंकों का सही मोबाइल नंबर डालें।");
+  }
+
+  const fullPhone = cc + num;
+  try {
+    if (btn) btn.innerText = "Sending OTP...";
+    const appVerifier = initRecaptcha();
+    phoneConfirmationResult = await auth.signInWithPhoneNumber(fullPhone, appVerifier);
+    document.getElementById('phoneStep1').style.display = 'none';
+    document.getElementById('phoneStep2').style.display = 'block';
+    if (btn) btn.innerHTML = '<i class="fa-solid fa-comment-sms"></i> Send OTP';
+  } catch (err) {
+    if (btn) btn.innerHTML = '<i class="fa-solid fa-comment-sms"></i> Send OTP';
+    if (recaptchaVerifierInstance) {
+      recaptchaVerifierInstance.clear();
+      recaptchaVerifierInstance = null;
+    }
+    alert("OTP Error: " + err.message);
+  }
+}
+
+async function handleVerifyPhoneOTP() {
+  const code = (document.getElementById('otpCodeInput').value || '').trim();
+  const btn = document.getElementById('verifyOtpBtn');
+
+  if (!/^\d{6}$/.test(code)) {
+    return alert("6-अंकों का OTP कोड डालें।");
+  }
+  if (!phoneConfirmationResult) {
+    return alert("पहले Send OTP पर टैप करें।");
   }
 
   try {
-    if (!code) {
-      code = Math.floor(1000 + Math.random() * 9000).toString();
-    } else if (!/^\d{4}$/.test(code)) {
-      return alert("4-Digit Code केवल 4 अंकों (0000-9999) का होना चाहिए।");
+    if (btn) btn.innerText = "Verifying...";
+    const res = await phoneConfirmationResult.confirm(code);
+    if (res && res.user) {
+      await ensureUserProfile(res.user);
+      window.location.replace('index.html');
     }
+  } catch (err) {
+    if (btn) btn.innerText = "Verify & Login";
+    alert("Invalid OTP: " + err.message);
+  }
+}
 
-    const codeSnap = await db.ref('codes/' + code).once('value');
-    if (codeSnap.exists()) {
-      return alert("यह 4-Digit Code पहले से किसी और ने लिया हुआ है, कोई दूसरा चुनें।");
+function resetPhoneStep() {
+  document.getElementById('phoneStep2').style.display = 'none';
+  document.getElementById('phoneStep1').style.display = 'block';
+  document.getElementById('otpCodeInput').value = '';
+}
+
+// 4. Email + Mobile Number Signup & Login
+async function handleSignup() {
+  const btn = document.getElementById('signupSubmitBtn');
+  const name = document.getElementById('regName').value.trim();
+  const phone10 = normalizePhone10(document.getElementById('regPhone').value);
+  const email = document.getElementById('regEmail').value.trim();
+  const pass = document.getElementById('regPass').value;
+  const dpFile = document.getElementById('regDpFile').files[0];
+
+  if (!name || phone10.length !== 10 || !email || pass.length < 6) {
+    return alert("कृपया नाम, 10-अंकों का मोबाइल नंबर, ईमेल और कम से कम 6 अक्षरों का पासवर्ड डालें।");
+  }
+
+  try {
+    if (btn) btn.innerText = "Creating...";
+    const phoneSnap = await db.ref('phones/' + phone10).once('value');
+    if (phoneSnap.exists()) {
+      if (btn) btn.innerText = "Create Account";
+      return alert("यह मोबाइल नंबर पहले से रजिस्टर्ड है, कृपया लॉगिन करें।");
     }
 
     const cred = await auth.createUserWithEmailAndPassword(email, pass);
@@ -195,57 +289,65 @@ async function handleSignup() {
     await db.ref('users/' + uid).set({
       uid,
       name,
+      phone: phone10,
       email,
-      vybeCode: code,
       photoURL,
       bio: 'Hey there! I am using VYBE.',
       online: true,
       lastSeen: Date.now()
     });
-    await db.ref('codes/' + code).set(uid);
+    await db.ref('phones/' + phone10).set(uid);
     window.location.replace('index.html');
   } catch (err) {
+    if (btn) btn.innerText = "Create Account";
     alert("Signup Error: " + err.message);
   }
 }
 
 async function handleEmailLogin() {
+  const btn = document.getElementById('emailLoginBtn');
   const email = document.getElementById('loginEmail').value.trim();
   const pass = document.getElementById('loginPass').value;
   if (!email || !pass) return alert("Email और Password डालें।");
   try {
+    if (btn) btn.innerText = "Logging in...";
     await auth.signInWithEmailAndPassword(email, pass);
     window.location.replace('index.html');
   } catch (err) {
+    if (btn) btn.innerText = "Login with Email";
     alert("Login Error: " + err.message);
   }
 }
 
+// 5. Google Sign-In
 async function handleGoogleLogin() {
+  const btn = document.getElementById('googleLoginBtn');
+  const provider = new firebase.auth.GoogleAuthProvider();
   try {
-    const provider = new firebase.auth.GoogleAuthProvider();
+    if (btn) btn.innerText = "Connecting Google...";
     const res = await auth.signInWithPopup(provider);
-    const user = res.user;
-    const snap = await db.ref('users/' + user.uid).once('value');
-    if (!snap.exists()) {
-      let code = Math.floor(1000 + Math.random() * 9000).toString();
-      await db.ref('users/' + user.uid).set({
-        uid: user.uid,
-        name: user.displayName || 'VYBE User',
-        email: user.email || '',
-        vybeCode: code,
-        photoURL: user.photoURL || '',
-        bio: 'Hey there! I am using VYBE.',
-        online: true,
-        lastSeen: Date.now()
-      });
-      await db.ref('codes/' + code).set(user.uid);
+    if (res && res.user) {
+      await ensureUserProfile(res.user);
+      window.location.replace('index.html');
     }
-    window.location.replace('index.html');
   } catch (err) {
-    alert("Google Login Error: " + err.message);
+    if (err.code === 'auth/popup-blocked' || err.code === 'auth/operation-not-supported-in-this-environment') {
+      await auth.signInWithRedirect(provider);
+    } else {
+      if (btn) btn.innerHTML = '<i class="fa-brands fa-google"></i> Continue with Google';
+      alert("Google Login Error: " + err.message);
+    }
   }
 }
+
+auth.getRedirectResult().then(async (res) => {
+  if (res && res.user) {
+    await ensureUserProfile(res.user);
+    window.location.replace('index.html');
+  }
+}).catch(err => {
+  if (err && err.message) alert("Google Auth Error: " + err.message);
+});
 
 function logoutVybe() {
   auth.signOut().then(() => {
@@ -253,12 +355,9 @@ function logoutVybe() {
   });
 }
 
-// 3. Flicker-Free Auth Guard & App Lock Check
+// 6. Flicker-Free Auth Guard & App Lock Check
 document.addEventListener('DOMContentLoaded', () => {
   applyLanguage(currentLang);
-  const savedTheme = localStorage.getItem('vybe_theme');
-  if (savedTheme) document.documentElement.setAttribute('data-theme', savedTheme);
-
   const savedPin = localStorage.getItem('vybe_app_pin');
   const lockModal = document.getElementById('appLockModal');
   if (savedPin && lockModal) {
@@ -272,7 +371,8 @@ document.addEventListener('DOMContentLoaded', () => {
     } else if (user && isLoginPage) {
       window.location.replace('index.html');
     } else {
-      // लॉगिन कन्फ़र्म होने के बाद ही स्क्रीन दिखाएं
+      const guard = document.getElementById('auth-hide-guard');
+      if (guard) guard.remove();
       document.documentElement.style.visibility = 'visible';
     }
   });
@@ -300,4 +400,4 @@ function setupAppPin() {
       alert("4-Digit App Lock चालू हो गया!");
     }
   }
-}
+                                            }
