@@ -7,6 +7,9 @@ let facingMode = 'environment';
 let peerConn = null;
 let localCallStream = null;
 let showFavOnly = false;
+let callMuted = false;
+let callMediaRecorder = null;
+let callRecordedChunks = [];
 
 const rtcConfig = {
   iceServers: [{ urls: 'stun:stun.l.google.com:19302' }]
@@ -116,26 +119,41 @@ async function initiateWebRTCCall(mode) {
     timestamp: Date.now()
   });
 
-  alert(`Calling ${activePeer.name} (#${activePeer.vybeCode}) via ${mode.toUpperCase()}...`);
+  openLiveCallUI(`${mode.toUpperCase()} Call: ${activePeer.name} (#${activePeer.vybeCode})`);
+  try {
+    localCallStream = await navigator.mediaDevices.getUserMedia({
+      video: mode === 'video',
+      audio: true
+    });
+    document.getElementById('localCallVideo').srcObject = localCallStream;
+  } catch (e) {
+    console.log('Media stream permission pending:', e);
+  }
 }
 
-// Incoming Call Listener
+// Incoming Call Listener & Call History
 firebase.auth().onAuthStateChanged(user => {
   if (!user) return;
-  firebase.database().ref(`incomingCalls/${user.uid}`).on('value', snap => {
+  firebase.database().ref(`incomingCalls/${user.uid}`).on('value', async snap => {
     const call = snap.val();
     if (call && call.status === 'ringing' && Date.now() - call.timestamp < 30000) {
       const accept = confirm(`Incoming ${call.mode.toUpperCase()} Call from ${call.fromName} (#${call.fromCode}). Accept?`);
       if (accept) {
-        firebase.database().ref(`incomingCalls/${user.uid}/status`).set('accepted');
-        alert("Call Connected! (Audio/Video Active)");
+        await firebase.database().ref(`incomingCalls/${user.uid}/status`).set('accepted');
+        openLiveCallUI(`Connected: ${call.fromName} (#${call.fromCode})`);
+        try {
+          localCallStream = await navigator.mediaDevices.getUserMedia({
+            video: call.mode === 'video',
+            audio: true
+          });
+          document.getElementById('localCallVideo').srcObject = localCallStream;
+        } catch (e) {}
       } else {
-        firebase.database().ref(`incomingCalls/${user.uid}/status`).set('rejected');
+        await firebase.database().ref(`incomingCalls/${user.uid}/status`).set('rejected');
       }
     }
   });
 
-  // Load Call History
   firebase.database().ref(`callLogs/${user.uid}`).on('value', snap => {
     const list = document.getElementById('callLogsList');
     if (!list) return;
@@ -188,7 +206,7 @@ function scheduleCallPrompt() {
 
 // 3. Chat Options & Disappearing Timer
 function openChatOptions() {
-  const opt = prompt("1: Clear Chat | 2: Block User | 3: Export Backup");
+  const opt = prompt("1: Clear Chat | 2: Block User | 3: Export Backup | 4: Schedule Message | 5: Create Poll");
   if (opt === '1' && activeChatId) {
     firebase.database().ref('messages/' + activeChatId).remove();
   } else if (opt === '2' && activePeer) {
@@ -197,6 +215,10 @@ function openChatOptions() {
     closeChatModal();
   } else if (opt === '3') {
     exportChatBackup();
+  } else if (opt === '4' && typeof scheduleNewMessage === 'function') {
+    scheduleNewMessage();
+  } else if (opt === '5' && typeof createChatPoll === 'function') {
+    createChatPoll();
   }
 }
 
@@ -205,4 +227,85 @@ let dIdx = 0;
 function toggleDisappearing() {
   dIdx = (dIdx + 1) % disappearOptions.length;
   document.getElementById('disappearLabel').innerText = disappearOptions[dIdx];
+}
+
+// 4. Live WebRTC Controls: Mute, Camera Switch, Screen Share & Call Recording
+function openLiveCallUI(title) {
+  document.getElementById('liveCallTitle').innerText = title;
+  document.getElementById('liveCallOverlay').classList.add('open');
+}
+
+function toggleCallMute() {
+  callMuted = !callMuted;
+  if (localCallStream) {
+    localCallStream.getAudioTracks().forEach(t => (t.enabled = !callMuted));
+  }
+  document.getElementById('muteCallBtn').innerText = callMuted ? '🔇' : '🎙️';
+}
+
+async function flipActiveCallCamera() {
+  facingMode = facingMode === 'environment' ? 'user' : 'environment';
+  const newStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode }, audio: true });
+  document.getElementById('localCallVideo').srcObject = newStream;
+  localCallStream = newStream;
+}
+
+async function shareScreenInCall() {
+  try {
+    const screenStream = await navigator.mediaDevices.getDisplayMedia({ video: true });
+    document.getElementById('localCallVideo').srcObject = screenStream;
+    alert("Screen Sharing चालू हो गई है!");
+  } catch (e) {
+    alert("इस डिवाइस/ब्राउज़र पर Screen Share समर्थित नहीं है।");
+  }
+}
+
+function toggleCallRecording() {
+  const btn = document.getElementById('recCallBtn');
+  if (callMediaRecorder && callMediaRecorder.state === 'recording') {
+    callMediaRecorder.stop();
+    btn.innerText = '⏺️';
+    return;
+  }
+  const stream = document.getElementById('localCallVideo').srcObject;
+  if (!stream) return alert("रिकॉर्ड करने के लिए पहले वीडियो/ऑडियो स्ट्रीम चालू करें।");
+  callRecordedChunks = [];
+  callMediaRecorder = new MediaRecorder(stream);
+  callMediaRecorder.ondataavailable = e => callRecordedChunks.push(e.data);
+  callMediaRecorder.onstop = () => {
+    const blob = new Blob(callRecordedChunks, { type: 'video/webm' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `VYBE_CallRec_${Date.now()}.webm`;
+    a.click();
+  };
+  callMediaRecorder.start();
+  btn.innerText = '⏹️';
+}
+
+function endLiveCall() {
+  if (localCallStream) localCallStream.getTracks().forEach(t => t.stop());
+  document.getElementById('liveCallOverlay').classList.remove('open');
+}
+
+// 5. Voice-to-Text (Speech Recognition to Chat Input)
+function dictateVoiceToText() {
+  const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SpeechRec) return alert("इस डिवाइस पर Voice-to-Text समर्थित नहीं है।");
+  const rec = new SpeechRec();
+  rec.lang = currentLang === 'hi' ? 'hi-IN' : 'en-US';
+  rec.onresult = e => {
+    const transcript = e.results[0][0].transcript;
+    const box = document.getElementById('msgInputBox');
+    box.value = (box.value ? box.value + ' ' : '') + transcript;
+  };
+  rec.start();
+}
+
+// 6. Smart Auto-Reply Suggestions
+function sendQuickSmartReply(txt) {
+  const box = document.getElementById('msgInputBox');
+  if (!box) return;
+  box.value = txt;
+  sendTextMessage();
 }
