@@ -33,8 +33,9 @@ jobs:
           npx cap init "VYBE" "com.vybe.liquidglass" --web-dir=www
           npx cap add android
 
-      - name: Configure Pro AndroidManifest (Permissions + Hardware Acceleration)
+      - name: Fix Kotlin Duplicate Class & Configure Pro AndroidManifest
         run: |
+          echo 'dependencies { implementation(platform("org.jetbrains.kotlin:kotlin-bom:1.8.22")) }' >> android/app/build.gradle
           MANIFEST="android/app/src/main/AndroidManifest.xml"
           sed -i 's/<application/<uses-permission android:name="android.permission.RECORD_AUDIO" \/>\n    <uses-permission android:name="android.permission.CAMERA" \/>\n    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" \/>\n    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" \/>\n    <uses-permission android:name="android.permission.WAKE_LOCK" \/>\n    <application android:hardwareAccelerated="true"/' $MANIFEST
 
