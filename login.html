@@ -1,348 +1,90 @@
 <!DOCTYPE html>
-<html lang="hi">
+<html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>VYBE - Liquid Glass Login</title>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>VYBE — Verify & Claim Code</title>
+  <link rel="stylesheet" href="style.css">
   <style>
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-      font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Roboto, sans-serif;
-      -webkit-tap-highlight-color: transparent;
-    }
-
-    body {
-      background: #030610;
-      color: #ffffff;
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      min-height: 100vh;
-      padding: 20px;
-      overflow: hidden;
-      position: relative;
-    }
-
-    /* पीछे तैरते हुए रंगीन ऑर्ब्स और फ्लोटिंग आइकन्स (जो ग्लास के आर-पार दिखेंगे) */
-    .liquid-stage {
-      position: fixed;
-      inset: 0;
-      z-index: 0;
-      overflow: hidden;
-      background: radial-gradient(circle at 50% 15%, #0c2147 0%, #030610 80%);
-    }
-
-    .orb {
-      position: absolute;
-      border-radius: 50%;
-      filter: blur(42px);
-      opacity: 0.85;
-      animation: liquidFloat 8s infinite alternate ease-in-out;
-    }
-    .orb-1 {
-      width: 230px;
-      height: 230px;
-      background: linear-gradient(135deg, #00f2fe, #0072ff);
-      top: 14%;
-      left: -30px;
-    }
-    .orb-2 {
-      width: 260px;
-      height: 260px;
-      background: linear-gradient(135deg, #3b82f6, #06b6d4);
-      bottom: 12%;
-      right: -40px;
-      animation-delay: -3.5s;
-    }
-    .orb-3 {
-      width: 150px;
-      height: 150px;
-      background: #38bdf8;
-      top: 46%;
-      left: 38%;
-      opacity: 0.65;
-      animation-delay: -6s;
-    }
-
-    /* बैकग्राउंड में तैरते हुए हल्के आइकन्स जो ग्लास के पीछे से दिखेंगे */
-    .bg-floater {
-      position: absolute;
-      font-size: 44px;
-      opacity: 0.35;
-      filter: blur(1px);
-      animation: iconDrift 10s infinite alternate ease-in-out;
-      user-select: none;
-    }
-    .f-1 { top: 22%; right: 16%; }
-    .f-2 { bottom: 24%; left: 16%; animation-delay: -4s; }
-    .f-3 { top: 52%; left: 12%; font-size: 36px; animation-delay: -7s; }
-
-    @keyframes liquidFloat {
-      0% { transform: translate(0, 0) scale(1); }
-      100% { transform: translate(35px, -40px) scale(1.16); }
-    }
-    @keyframes iconDrift {
-      0% { transform: translateY(0px) rotate(0deg); }
-      100% { transform: translateY(-25px) rotate(12deg); }
-    }
-
-    /* असली क्रिस्टल-क्लियर iPhone Liquid Glass कार्ड */
-    .glass-card {
-      position: relative;
-      z-index: 10;
-      width: 100%;
-      max-width: 380px;
-      padding: 34px 24px 28px 24px;
-      border-radius: 34px;
+    .auth-container {
+      max-width: 390px;
+      margin: 48px auto;
+      padding: 28px 22px;
+      border-radius: 24px;
+      background: var(--bg-card);
+      backdrop-filter: blur(var(--blur));
+      -webkit-backdrop-filter: blur(var(--blur));
+      border: 1px solid var(--border-glass);
       text-align: center;
-      /* बेहद पारदर्शी ग्लास लेयर ताकि पीछे का सब कुछ दिखे */
-      background: linear-gradient(145deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0.03) 50%, rgba(0, 229, 255, 0.07) 100%);
-      backdrop-filter: blur(22px) saturate(200%);
-      -webkit-backdrop-filter: blur(22px) saturate(200%);
-      /* काँच के किनारों पर चमकदार रिफ्लेक्शन */
-      border: 1px solid rgba(255, 255, 255, 0.25);
-      border-top: 1.5px solid rgba(255, 255, 255, 0.52);
-      border-left: 1.5px solid rgba(255, 255, 255, 0.35);
-      box-shadow:
-        0 24px 60px rgba(0, 0, 0, 0.6),
-        inset 0 2px 3px rgba(255, 255, 255, 0.32),
-        inset 0 -2px 6px rgba(0, 229, 255, 0.15);
-      animation: springIn 0.6s cubic-bezier(0.22, 1, 0.36, 1);
     }
-
-    @keyframes springIn {
-      from { opacity: 0; transform: translateY(28px) scale(0.93); }
-      to { opacity: 1; transform: translateY(0) scale(1); }
-    }
-
-    /* ऊपर ग्लास आइकन बैज */
-    .glass-badge {
-      width: 62px;
-      height: 62px;
-      margin: 0 auto 14px auto;
-      border-radius: 22px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      background: linear-gradient(135deg, rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0.05));
-      border: 1px solid rgba(255, 255, 255, 0.35);
-      box-shadow: 0 8px 24px rgba(0, 229, 255, 0.25), inset 0 1px 1px rgba(255, 255, 255, 0.45);
-    }
-    .glass-badge svg {
-      width: 30px;
-      height: 30px;
-      stroke: #00e5ff;
-      fill: none;
-      stroke-width: 2.2;
-      filter: drop-shadow(0 0 8px rgba(0, 229, 255, 0.7));
-    }
-
-    .logo {
-      font-size: 34px;
-      font-weight: 800;
-      letter-spacing: 3px;
-      background: linear-gradient(180deg, #ffffff 30%, #7dd3fc 100%);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-      margin-bottom: 4px;
-    }
-
-    .subtitle {
-      font-size: 13.5px;
-      color: rgba(255, 255, 255, 0.75);
-      margin-bottom: 24px;
-    }
-
-    /* पारदर्शी 4-अंक कोड कैप्सूल */
-    .code-capsule {
-      background: rgba(255, 255, 255, 0.06);
-      border: 1px solid rgba(0, 229, 255, 0.45);
-      border-top: 1px solid rgba(255, 255, 255, 0.35);
-      border-radius: 22px;
-      padding: 14px;
-      margin-bottom: 20px;
-      box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.2), 0 6px 20px rgba(0, 0, 0, 0.25);
-    }
-
-    .code-label {
-      font-size: 11.5px;
-      text-transform: uppercase;
-      letter-spacing: 1px;
-      color: rgba(255, 255, 255, 0.7);
-      margin-bottom: 4px;
-    }
-
-    .code-value {
+    .code-box {
+      width: 190px;
       font-size: 32px;
+      letter-spacing: 12px;
+      text-align: center;
+      padding: 12px;
+      margin: 14px 0;
+      border-radius: 16px;
+      border: 1px solid var(--accent);
+      background: var(--bg-deep);
+      color: var(--accent);
       font-weight: 800;
-      letter-spacing: 9px;
-      color: #00f2fe;
-      text-shadow: 0 0 20px rgba(0, 242, 254, 0.65);
-      padding-left: 9px;
-    }
-
-    .input-group {
-      text-align: left;
-      margin-bottom: 22px;
-    }
-
-    .input-group label {
-      display: block;
-      font-size: 12.5px;
-      font-weight: 600;
-      color: rgba(255, 255, 255, 0.85);
-      margin-bottom: 8px;
-      padding-left: 6px;
-    }
-
-    /* पारदर्शी ग्लास इनपुट */
-    .input-group input {
-      width: 100%;
-      padding: 15px 18px;
-      border-radius: 20px;
-      border: 1px solid rgba(255, 255, 255, 0.25);
-      border-top: 1px solid rgba(255, 255, 255, 0.42);
-      background: rgba(255, 255, 255, 0.07);
-      color: #ffffff;
-      font-size: 16px;
       outline: none;
-      transition: all 0.25s ease;
-      box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.2);
     }
-
-    .input-group input::placeholder {
-      color: rgba(255, 255, 255, 0.45);
-    }
-
-    .input-group input:focus {
-      border-color: #00f2fe;
-      background: rgba(255, 255, 255, 0.13);
-      box-shadow: 0 0 22px rgba(0, 242, 254, 0.28), inset 0 1px 1px rgba(255, 255, 255, 0.35);
-    }
-
-    /* लिक्विड ग्लास ग्लो बटन */
-    .glass-submit {
-      width: 100%;
-      padding: 16px;
-      border-radius: 22px;
-      border: 1px solid rgba(255, 255, 255, 0.45);
-      border-top: 1.5px solid rgba(255, 255, 255, 0.7);
-      background: linear-gradient(135deg, rgba(0, 242, 254, 0.78), rgba(2, 132, 199, 0.82));
-      color: #03101f;
-      font-size: 16.5px;
-      font-weight: 800;
-      letter-spacing: 0.5px;
+    .dp-preview {
+      width: 86px;
+      height: 86px;
+      border-radius: 50%;
+      margin: 12px auto;
+      background: var(--bg-elevated);
+      border: 1px solid var(--accent);
+      display: grid;
+      place-items: center;
+      overflow: hidden;
       cursor: pointer;
-      box-shadow: 0 10px 28px rgba(0, 242, 254, 0.38), inset 0 1px 2px rgba(255, 255, 255, 0.65);
-      transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.2s;
     }
-
-    .glass-submit:active {
-      transform: scale(0.94);
-      box-shadow: 0 4px 15px rgba(0, 242, 254, 0.3);
-    }
+    .dp-preview img { width: 100%; height: 100%; object-fit: cover; }
   </style>
 </head>
 <body>
 
-  <!-- ग्लास के पीछे तैरती हुई रंगीन लाइट्स और आइकन्स -->
-  <div class="liquid-stage">
-    <div class="orb orb-1"></div>
-    <div class="orb orb-2"></div>
-    <div class="orb orb-3"></div>
-    <div class="bg-floater f-1">💬</div>
-    <div class="bg-floater f-2">📞</div>
-    <div class="bg-floater f-3">✨</div>
+<div class="auth-container">
+  <div class="vybe-logo" style="font-size:28px;margin-bottom:4px;">VYBE</div>
+  <p style="color:var(--text-dim);font-size:13px;margin-top:0;">Monochrome Liquid Glass Messenger</p>
+
+  <!-- STEP 1: Google Account Verification -->
+  <div id="stepGoogle">
+    <button class="btn-primary" style="width:100%;margin-top:16px;" onclick="verifyGoogleAccount()">
+      Continue with Google
+    </button>
+    <p id="loginMsg" style="color:var(--text-dim);font-size:12px;margin-top:12px;"></p>
   </div>
 
-  <!-- मुख्य पारदर्शी Liquid Glass लॉगिन कार्ड -->
-  <div class="glass-card">
-    <div class="glass-badge">
-      <svg viewBox="0 0 24 24">
-        <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>
-      </svg>
+  <!-- STEP 2: Custom 4-Digit Code + Full-Quality DP Setup -->
+  <div id="stepSetup" style="display:none;">
+    <p id="verifiedBanner" style="font-size:12px;color:var(--accent);"></p>
+
+    <div class="dp-preview" onclick="document.getElementById('dpInput').click()">
+      <img id="dpPreviewImg" src="" style="display:none;">
+      <span id="dpPlaceholder" style="font-size:12px;color:var(--text-dim);">+ Add DP</span>
     </div>
+    <input type="file" id="dpInput" accept="image/*" style="display:none;" onchange="previewSelectedDP(event)">
 
-    <div class="logo">VYBE</div>
-    <div class="subtitle">अपना नाम डालें और लिक्विड स्पेस में जुड़ें</div>
+    <p style="font-size:13px;margin:14px 0 4px;">अपना मनपसंद 4-अंकों का कोड चुनें:</p>
+    <input type="tel" id="userCustomCode" class="code-box" maxlength="4" placeholder="0000" oninput="checkLiveCode()">
+    <div id="codeStatusText" style="font-size:12px;min-height:18px;margin-bottom:14px;"></div>
 
-    <div class="code-capsule">
-      <div class="code-label">आपका 4-अंकों का पर्सनल कोड</div>
-      <div class="code-value" id="preciseCode">----</div>
-    </div>
-
-    <div class="input-group">
-      <label for="userNameInput">आपका नाम</label>
-      <input type="text" id="userNameInput" placeholder="यहाँ अपना नाम लिखें..." autocomplete="off" />
-    </div>
-
-    <button type="button" class="glass-submit" id="loginBtn">आगे बढ़ें</button>
+    <button class="btn-primary" id="saveProfileBtn" style="width:100%;" onclick="completeAccountSetup()" disabled>
+      Lock Code & Enter VYBE
+    </button>
   </div>
+</div>
 
-  <!-- कोड तुरंत दिखाने और लॉगिन जांचने के लिए -->
-  <script>
-    const codeEl = document.getElementById('preciseCode');
-    const savedCode = localStorage.getItem('vybe_user_code');
-    const generatedCode = savedCode || Math.floor(1000 + Math.random() * 9000).toString();
-    codeEl.innerText = generatedCode;
-  </script>
-
-  <!-- Firebase Realtime Database कनेक्शन -->
-  <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
-    import { getDatabase, ref, set } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-database.js";
-
-    const firebaseConfig = {
-      apiKey: "AIzaSyCWxa_PQVGbpDCO-ShmQrCFGSJYpl1zlQk",
-      authDomain: "vybe-2-feb7f.firebaseapp.com",
-      databaseURL: "https://vybe-2-feb7f-default-rtdb.asia-southeast1.firebasedatabase.app",
-      projectId: "vybe-2-feb7f",
-      storageBucket: "vybe-2-feb7f.firebasestorage.app",
-      messagingSenderId: "601931507286",
-      appId: "1:601931507286:web:445ed88b42724edef8bdf7",
-      measurementId: "G-FXXEKVD93R"
-    };
-
-    const app = initializeApp(firebaseConfig);
-    const db = getDatabase(app);
-
-    const loginBtn = document.getElementById('loginBtn');
-    loginBtn.addEventListener('click', async () => {
-      const nameVal = document.getElementById('userNameInput').value.trim();
-      const userCode = document.getElementById('preciseCode').innerText.trim();
-
-      if (!nameVal) {
-        alert("कृपया अपना नाम लिखें!");
-        return;
-      }
-
-      loginBtn.disabled = true;
-      loginBtn.innerText = "जुड़ रहे हैं...";
-
-      localStorage.setItem('vybe_user_name', nameVal);
-      localStorage.setItem('vybe_user_code', userCode);
-      localStorage.setItem('vybe_logged_in', 'true');
-
-      try {
-        await Promise.race([
-          set(ref(db, 'users/' + userCode), {
-            name: nameVal,
-            code: userCode,
-            online: true,
-            lastSeen: Date.now()
-          }),
-          new Promise((_, reject) => setTimeout(() => reject(new Error("Timeout")), 3500))
-        ]);
-      } catch (e) {
-        console.warn("Firebase sync:", e);
-      }
-
-      // सीधे index.html खोलें
-      window.location.assign('./index.html');
-    });
-  </script>
-
+<!-- Firebase v9 Compat SDKs -->
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-storage-compat.js"></script>
+<script src="auth.js"></script>
 </body>
 </html>
