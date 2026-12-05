@@ -1,741 +1,209 @@
 <!DOCTYPE html>
-<html lang="hi">
+<html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>VYBE - Liquid Glass</title>
-  <style>
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-      font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Roboto, sans-serif;
-      -webkit-tap-highlight-color: transparent;
-    }
-
-    body {
-      background: #030610;
-      color: #ffffff;
-      min-height: 100vh;
-      overflow-x: hidden;
-      padding-bottom: 96px;
-      position: relative;
-    }
-
-    /* पीछे तैरती हुई रंगीन लाइट्स और आइकन्स जो ग्लास के आर-पार दिखेंगे */
-    .liquid-stage {
-      position: fixed;
-      inset: 0;
-      z-index: 0;
-      overflow: hidden;
-      background: radial-gradient(circle at 50% 10%, #0d234a 0%, #030610 82%);
-    }
-    .orb {
-      position: absolute;
-      border-radius: 50%;
-      filter: blur(48px);
-      opacity: 0.8;
-      animation: liquidFloat 9s infinite alternate ease-in-out;
-    }
-    .orb-1 { width: 240px; height: 240px; background: linear-gradient(135deg, #00f2fe, #0072ff); top: 8%; left: -40px; }
-    .orb-2 { width: 270px; height: 270px; background: linear-gradient(135deg, #3b82f6, #06b6d4); bottom: 14%; right: -50px; animation-delay: -4s; }
-    .orb-3 { width: 170px; height: 170px; background: #38bdf8; top: 45%; left: 32%; opacity: 0.55; animation-delay: -6s; }
-
-    @keyframes liquidFloat {
-      0% { transform: translate(0, 0) scale(1); }
-      100% { transform: translate(32px, -38px) scale(1.15); }
-    }
-
-    /* यूनिवर्सल क्रिस्टल-क्लियर Liquid Glass क्लास */
-    .liquid-glass {
-      background: linear-gradient(145deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0.03) 60%, rgba(0, 242, 254, 0.06) 100%);
-      backdrop-filter: blur(24px) saturate(200%);
-      -webkit-backdrop-filter: blur(24px) saturate(200%);
-      border: 1px solid rgba(255, 255, 255, 0.22);
-      border-top: 1.5px solid rgba(255, 255, 255, 0.45);
-      border-left: 1px solid rgba(255, 255, 255, 0.3);
-      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.48), inset 0 1px 2px rgba(255, 255, 255, 0.28);
-    }
-
-    /* टॉप हेडर */
-    .app-header {
-      position: sticky;
-      top: 12px;
-      z-index: 20;
-      margin: 12px 16px 18px 16px;
-      padding: 14px 18px;
-      border-radius: 26px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-    }
-    .brand-title {
-      font-size: 22px;
-      font-weight: 800;
-      letter-spacing: 2px;
-      background: linear-gradient(180deg, #ffffff 30%, #7dd3fc 100%);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-    }
-    .user-pill {
-      padding: 6px 12px;
-      border-radius: 16px;
-      font-size: 12.5px;
-      font-weight: 700;
-      color: #00f2fe;
-      background: rgba(0, 242, 254, 0.12);
-      border: 1px solid rgba(0, 242, 254, 0.38);
-    }
-
-    /* मुख्य कंटेनर और टैब सेक्शन */
-    .container {
-      position: relative;
-      z-index: 10;
-      padding: 0 16px;
-      max-width: 480px;
-      margin: 0 auto;
-    }
-    .tab-section {
-      display: none;
-      animation: tabSpring 0.35s cubic-bezier(0.22, 1, 0.36, 1);
-    }
-    .tab-section.active {
-      display: block;
-    }
-    @keyframes tabSpring {
-      from { opacity: 0; transform: translateY(14px) scale(0.97); }
-      to { opacity: 1; transform: translateY(0) scale(1); }
-    }
-
-    /* सर्च और इनपुट बार */
-    .glass-search {
-      display: flex;
-      gap: 10px;
-      padding: 10px 12px;
-      border-radius: 22px;
-      margin-bottom: 18px;
-    }
-    .glass-search input {
-      flex: 1;
-      background: transparent;
-      border: none;
-      color: #fff;
-      font-size: 15px;
-      outline: none;
-      padding-left: 6px;
-    }
-    .glass-search input::placeholder { color: rgba(255, 255, 255, 0.48); }
-    .glass-btn-sm {
-      padding: 10px 16px;
-      border-radius: 16px;
-      border: 1px solid rgba(255, 255, 255, 0.4);
-      background: linear-gradient(135deg, rgba(0, 242, 254, 0.8), rgba(2, 132, 199, 0.85));
-      color: #03101f;
-      font-weight: 800;
-      font-size: 13.5px;
-      cursor: pointer;
-    }
-
-    /* यूज़र / चैट / स्टेटस कार्ड्स */
-    .item-card {
-      padding: 14px 16px;
-      border-radius: 24px;
-      margin-bottom: 12px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      transition: transform 0.2s ease;
-    }
-    .item-card:active { transform: scale(0.97); }
-    .item-left { display: flex; align-items: center; gap: 12px; cursor: pointer; flex: 1; }
-    .avatar {
-      width: 46px;
-      height: 46px;
-      border-radius: 18px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 18px;
-      font-weight: 800;
-      color: #00f2fe;
-      background: linear-gradient(135deg, rgba(255,255,255,0.2), rgba(0,242,254,0.12));
-      border: 1px solid rgba(255,255,255,0.35);
-      position: relative;
-    }
-    .online-dot {
-      width: 11px;
-      height: 11px;
-      border-radius: 50%;
-      background: #10b981;
-      border: 2px solid #050a18;
-      position: absolute;
-      bottom: -2px;
-      right: -2px;
-    }
-    .item-info h4 { font-size: 15.5px; font-weight: 700; margin-bottom: 3px; }
-    .item-info p { font-size: 12.5px; color: rgba(255, 255, 255, 0.68); }
-
-    .call-actions { display: flex; gap: 8px; }
-    .icon-pill-btn {
-      width: 38px;
-      height: 38px;
-      border-radius: 14px;
-      border: 1px solid rgba(255, 255, 255, 0.28);
-      background: rgba(255, 255, 255, 0.1);
-      color: #00f2fe;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-    }
-
-    /* स्टेटस रिंग */
-    .status-ring {
-      padding: 2.5px;
-      border-radius: 20px;
-      background: linear-gradient(135deg, #00f2fe, #3b82f6);
-    }
-
-    /* फ्लोटिंग बॉटम नेविगेशन बार (iPhone Liquid Glass Pill) */
-    .bottom-nav {
-      position: fixed;
-      bottom: 16px;
-      left: 50%;
-      transform: translateX(-50%);
-      z-index: 30;
-      width: calc(100% - 32px);
-      max-width: 420px;
-      padding: 8px;
-      border-radius: 30px;
-      display: flex;
-      justify-content: space-around;
-    }
-    .nav-item {
-      flex: 1;
-      padding: 10px 6px;
-      border-radius: 22px;
-      text-align: center;
-      color: rgba(255, 255, 255, 0.65);
-      font-size: 11.5px;
-      font-weight: 600;
-      cursor: pointer;
-      transition: all 0.25s ease;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 4px;
-    }
-    .nav-item.active {
-      color: #00f2fe;
-      background: rgba(255, 255, 255, 0.14);
-      border: 1px solid rgba(255, 255, 255, 0.25);
-      box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.35);
-    }
-    .nav-item svg { width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 2; }
-
-    /* फुल-स्क्रीन Liquid Glass चैट मोडल */
-    .chat-modal {
-      position: fixed;
-      inset: 0;
-      z-index: 50;
-      display: none;
-      flex-direction: column;
-      background: rgba(3, 6, 16, 0.78);
-      backdrop-filter: blur(28px) saturate(200%);
-      -webkit-backdrop-filter: blur(28px) saturate(200%);
-    }
-    .chat-modal.open { display: flex; animation: tabSpring 0.3s ease; }
-    .chat-header {
-      margin: 12px;
-      padding: 14px 16px;
-      border-radius: 24px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-    }
-    .messages-area {
-      flex: 1;
-      overflow-y: auto;
-      padding: 12px 16px;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-    .msg-bubble {
-      max-width: 78%;
-      padding: 12px 16px;
-      border-radius: 22px;
-      font-size: 14.5px;
-      line-height: 1.4;
-      word-wrap: break-word;
-    }
-    .msg-me {
-      align-self: flex-end;
-      background: linear-gradient(135deg, rgba(0, 242, 254, 0.32), rgba(2, 132, 199, 0.35));
-      border: 1px solid rgba(0, 242, 254, 0.45);
-      border-top: 1px solid rgba(255, 255, 255, 0.5);
-    }
-    .msg-other {
-      align-self: flex-start;
-      background: rgba(255, 255, 255, 0.1);
-      border: 1px solid rgba(255, 255, 255, 0.22);
-    }
-    .chat-input-bar {
-      margin: 12px;
-      padding: 8px 12px;
-      border-radius: 26px;
-      display: flex;
-      gap: 10px;
-      align-items: center;
-    }
-    .chat-input-bar input {
-      flex: 1;
-      background: transparent;
-      border: none;
-      color: #fff;
-      font-size: 15px;
-      outline: none;
-      padding: 8px;
-    }
-
-    /* रीयल-टाइम ऑडियो/वीडियो कॉलिंग ओवरले (Liquid Glass) */
-    .call-overlay {
-      position: fixed;
-      inset: 0;
-      z-index: 80;
-      display: none;
-      flex-direction: column;
-      justify-content: space-between;
-      align-items: center;
-      padding: 40px 20px;
-      background: rgba(3, 6, 16, 0.85);
-      backdrop-filter: blur(32px) saturate(200%);
-      -webkit-backdrop-filter: blur(32px) saturate(200%);
-    }
-    .call-overlay.open { display: flex; }
-    .video-stage {
-      position: relative;
-      width: 100%;
-      max-width: 400px;
-      height: 360px;
-      border-radius: 30px;
-      overflow: hidden;
-    }
-    #remoteVideo { width: 100%; height: 100%; object-fit: cover; background: rgba(255,255,255,0.04); }
-    #localVideo {
-      position: absolute;
-      bottom: 14px;
-      right: 14px;
-      width: 105px;
-      height: 145px;
-      border-radius: 20px;
-      object-fit: cover;
-      border: 1.5px solid rgba(255,255,255,0.45);
-    }
-    .call-controls {
-      display: flex;
-      gap: 18px;
-      padding: 16px 24px;
-      border-radius: 32px;
-    }
-    .ctrl-btn {
-      width: 54px;
-      height: 54px;
-      border-radius: 50%;
-      border: 1px solid rgba(255,255,255,0.3);
-      background: rgba(255,255,255,0.12);
-      color: #fff;
-      font-size: 20px;
-      cursor: pointer;
-    }
-    .ctrl-end { background: rgba(239, 68, 68, 0.85); border-color: rgba(255,255,255,0.4); }
-    .ctrl-accept { background: rgba(16, 185, 129, 0.85); border-color: rgba(255,255,255,0.4); }
-  </style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>VYBE — Liquid Glass Messenger</title>
+  <link rel="stylesheet" href="style.css">
 </head>
 <body>
 
-  <!-- तैरते हुए रंगीन ऑर्ब्स -->
-  <div class="liquid-stage">
-    <div class="orb orb-1"></div>
-    <div class="orb orb-2"></div>
-    <div class="orb orb-3"></div>
+<!-- 4-DIGIT APP LOCK SCREEN -->
+<div id="appLockModal" class="fullscreen-modal" style="z-index:300;justify-content:center;align-items:center;text-align:center;padding:24px;">
+  <div class="vybe-logo" style="font-size:28px;margin-bottom:8px;">VYBE LOCKED</div>
+  <p style="color:var(--text-dim);font-size:13px;" data-i18n="enter_pin">Enter 4-Digit App PIN</p>
+  <input type="password" id="unlockPinInput" maxlength="4" class="vybe-input" style="width:160px;text-align:center;font-size:26px;letter-spacing:10px;margin:14px 0;" oninput="verifyAppUnlock()">
+</div>
+
+<!-- TOP HEADER -->
+<header class="vybe-header">
+  <span class="vybe-logo">VYBE</span>
+  <div style="display:flex;gap:10px;align-items:center;">
+    <button class="icon-btn" onclick="openCameraModal()" title="Camera">📷</button>
+    <button class="icon-btn" onclick="openNewChatByCode()" title="New Chat">+</button>
+    <button class="icon-btn" onclick="switchTab('settingsTab')" title="Profile & Settings">⋮</button>
+  </div>
+</header>
+
+<!-- TAB 1: CHATS -->
+<section id="chatsTab" class="tab-view active">
+  <div class="search-wrap">
+    <input type="text" id="chatSearchInput" class="vybe-input" data-i18n-placeholder="search_chats" placeholder="Search name or 4-digit code..." onkeyup="filterChatList()">
+  </div>
+  <div id="pinnedChatsArea"></div>
+  <div id="chatListContainer">
+    <p style="text-align:center;color:var(--text-dim);font-size:13px;padding:24px;">Loading chats...</p>
+  </div>
+</section>
+
+<!-- TAB 2: UPDATES (24h Status & Channels) -->
+<section id="updatesTab" class="tab-view">
+  <div style="padding:14px 16px 6px;font-weight:700;" data-i18n="status_title">Status (24h)</div>
+  <div style="display:flex;gap:12px;overflow-x:auto;padding:8px 16px 14px;">
+    <div onclick="postNewStatus()" style="text-align:center;cursor:pointer;flex-shrink:0;">
+      <div class="avatar" style="border:1px dashed var(--accent);">+</div>
+      <div style="font-size:11px;margin-top:4px;" data-i18n="add_status">My Status</div>
+    </div>
+    <div id="statusListStrip" style="display:flex;gap:12px;"></div>
+  </div>
+  <div style="padding:14px 16px 6px;font-weight:700;border-top:1px solid var(--border-glass);" data-i18n="channels_title">Channels</div>
+  <div id="channelsContainer"></div>
+</section>
+
+<!-- TAB 3: COMMUNITIES & GROUPS -->
+<section id="communitiesTab" class="tab-view">
+  <div class="glass-card" style="text-align:center;">
+    <h3 style="margin-top:0;" data-i18n="comm_title">Communities & Groups</h3>
+    <p style="color:var(--text-dim);font-size:13px;" data-i18n="comm_desc">Create groups using 4-digit codes, run polls, and broadcast updates.</p>
+    <button class="btn-primary" onclick="createGroupPrompt()" data-i18n="new_group">+ Create New Group</button>
+  </div>
+  <div id="groupsListContainer"></div>
+</section>
+
+<!-- TAB 4: CALLS (Call, Schedule, Keypad, Favourites) -->
+<section id="callsTab" class="tab-view">
+  <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:14px;">
+    <button class="btn-glass" onclick="openDialerModal()">📞<br><span style="font-size:11px;" data-i18n="call_btn">Call</span></button>
+    <button class="btn-glass" onclick="scheduleCallPrompt()">📅<br><span style="font-size:11px;" data-i18n="sched_btn">Schedule</span></button>
+    <button class="btn-glass" onclick="openDialerModal()">🔢<br><span style="font-size:11px;" data-i18n="keypad_btn">Keypad</span></button>
+    <button class="btn-glass" onclick="toggleFavCalls()">⭐<br><span style="font-size:11px;" data-i18n="fav_btn">Favourites</span></button>
+  </div>
+  <div style="padding:8px 16px;font-weight:700;" data-i18n="recent_calls">Recent Calls</div>
+  <div id="callLogsList"></div>
+</section>
+
+<!-- TAB 5: PROFILE & SETTINGS HUB -->
+<section id="settingsTab" class="tab-view">
+  <div class="glass-card" style="text-align:center;">
+    <div id="myBioBubble" class="bio-bubble" onclick="updateBioBubble()">Hey there! I am using VYBE. ✏️</div>
+    <div class="avatar" style="width:76px;height:76px;margin:0 auto 10px;font-size:26px;cursor:pointer;" onclick="document.getElementById('changeDpInput').click()">
+      <img id="myProfileImg" src="" style="display:none;">
+      <span id="myProfileInitial">A</span>
+    </div>
+    <input type="file" id="changeDpInput" accept="image/*" style="display:none;" onchange="changeProfileDP(event)">
+    <h3 id="myProfileName" style="margin:4px 0;">User</h3>
+    <div id="myCodeBadge" style="color:var(--accent);font-size:13px;font-weight:700;">VYBE Code: ----</div>
+    <div style="margin-top:12px;display:flex;gap:8px;justify-content:center;">
+      <button class="btn-glass" onclick="changeCustomCode()" data-i18n="change_code">Change 4-Digit Code</button>
+      <button class="btn-glass" onclick="shareInviteCard()" data-i18n="share_id">Share ID</button>
+    </div>
   </div>
 
-  <!-- टॉप ग्लास हेडर -->
-  <header class="app-header liquid-glass">
-    <div class="brand-title">VYBE</div>
-    <div class="user-pill" id="headerUserBadge">ID: ----</div>
+  <!-- Settings List -->
+  <div class="list-row" onclick="cycleAppLanguage()">
+    <span>🌐</span> <b data-i18n="app_lang">App Language</b>
+    <span id="langLabel" style="margin-left:auto;color:var(--accent);font-weight:700;">English</span>
+  </div>
+  <div class="list-row" onclick="cycleMonochromeTheme()">
+    <span>🎨</span> <b data-i18n="single_theme">Single-Color Theme</b>
+    <span id="themeLabel" style="margin-left:auto;color:var(--accent);">Obsidian</span>
+  </div>
+  <div class="list-row" onclick="toggleGhostMode()">
+    <span>👻</span> <b data-i18n="ghost_mode">Ghost Mode (Hide Online & Ticks)</b>
+    <span id="ghostLabel" style="margin-left:auto;color:var(--text-dim);">Off</span>
+  </div>
+  <div class="list-row" onclick="setupAppPin()">
+    <span>🔒</span> <b data-i18n="app_lock">App Lock (4-Digit PIN)</b>
+    <span id="pinLabel" style="margin-left:auto;color:var(--text-dim);">Off</span>
+  </div>
+  <div class="list-row" onclick="toggleDisappearing()">
+    <span>⏳</span> <b data-i18n="disappear_msg">Disappearing Messages</b>
+    <span id="disappearLabel" style="margin-left:auto;color:var(--text-dim);">Off</span>
+  </div>
+  <div class="list-row" onclick="exportChatBackup()">
+    <span>💾</span> <b data-i18n="export_chat">Export Chat Backup</b>
+  </div>
+  <div class="list-row" onclick="logoutVybe()">
+    <span>🚪</span> <b data-i18n="logout_btn">Logout</b>
+  </div>
+</section>
+
+<!-- FULLSCREEN ACTIVE CHAT MODAL -->
+<div id="chatModal" class="fullscreen-modal">
+  <header class="vybe-header">
+    <div style="display:flex;align-items:center;gap:10px;">
+      <button class="icon-btn" onclick="closeChatModal()">←</button>
+      <div class="avatar" style="width:38px;height:38px;" id="peerAvatar">U</div>
+      <div>
+        <div id="peerName" style="font-weight:700;font-size:15px;">User</div>
+        <div id="peerStatus" style="font-size:11px;color:var(--text-dim);">Online</div>
+      </div>
+    </div>
+    <div style="display:flex;gap:8px;">
+      <button class="icon-btn" onclick="startVoiceCall()" title="Voice Call">📞</button>
+      <button class="icon-btn" onclick="startVideoCall()" title="Video Call">📹</button>
+      <button class="icon-btn" onclick="openChatOptions()" title="More">⋮</button>
+    </div>
   </header>
 
-  <main class="container">
-    <!-- 1. CHATS TAB -->
-    <section id="tab-chats" class="tab-section active">
-      <div class="glass-search liquid-glass">
-        <input type="number" id="friendCodeInput" placeholder="दोस्त का 4-अंक कोड डालें..." />
-        <button class="glass-btn-sm" onclick="searchAndAddFriend()">जोड़ें</button>
-      </div>
-      <div id="usersList"></div>
-    </section>
-
-    <!-- 2. STATUS TAB -->
-    <section id="tab-status" class="tab-section">
-      <div class="item-card liquid-glass" onclick="postNewStatus()" style="cursor:pointer;">
-        <div class="item-left">
-          <div class="avatar">+</div>
-          <div class="item-info">
-            <h4>मेरा स्टेटस जोड़ें</h4>
-            <p>नया अपडेट शेयर करने के लिए टैप करें</p>
-          </div>
-        </div>
-      </div>
-      <div id="statusList"></div>
-    </section>
-
-    <!-- 3. CALLS TAB -->
-    <section id="tab-calls" class="tab-section">
-      <div class="item-card liquid-glass">
-        <div class="item-info">
-          <h4>रीयल-टाइम ऑडियो और वीडियो कॉल</h4>
-          <p>किसी भी दोस्त के नाम के आगे बने कॉल आइकन पर टैप करके तुरंत लाइव कॉल करें।</p>
-        </div>
-      </div>
-      <div id="callsUserList"></div>
-    </section>
-
-    <!-- 4. PROFILE TAB -->
-    <section id="tab-profile" class="tab-section">
-      <div class="item-card liquid-glass" style="flex-direction:column; text-align:center; padding:28px 20px;">
-        <div class="avatar" id="profileAvatar" style="width:74px; height:74px; font-size:28px; margin-bottom:12px;">A</div>
-        <h3 id="profileName" style="font-size:21px; margin-bottom:4px;">User</h3>
-        <p id="profileCode" style="color:#00f2fe; font-weight:700; margin-bottom:16px;">पर्सनल कोड: ----</p>
-        <p style="font-size:12px; color:rgba(255,255,255,0.6); margin-bottom:20px;">VYBE Liquid Glass Edition • v1.0.0</p>
-        <button class="glass-btn-sm" style="width:100%; padding:14px; background:rgba(239,68,68,0.28); color:#fff; border-color:rgba(239,68,68,0.5);" onclick="logoutUser()">लॉगआउट करें</button>
-      </div>
-    </section>
-  </main>
-
-  <!-- बॉटम Liquid Glass नेविगेशन बार -->
-  <nav class="bottom-nav liquid-glass">
-    <div class="nav-item active" onclick="switchTab('chats', this)">
-      <svg viewBox="0 0 24 24"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
-      <span>Chats</span>
-    </div>
-    <div class="nav-item" onclick="switchTab('status', this)">
-      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="4"/></svg>
-      <span>Status</span>
-    </div>
-    <div class="nav-item" onclick="switchTab('calls', this)">
-      <svg viewBox="0 0 24 24"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
-      <span>Calls</span>
-    </div>
-    <div class="nav-item" onclick="switchTab('profile', this)">
-      <svg viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-      <span>Profile</span>
-    </div>
-  </nav>
-
-  <!-- रीयल-टाइम चैट मोडल -->
-  <div id="chatModal" class="chat-modal">
-    <div class="chat-header liquid-glass">
-      <div>
-        <h4 id="chatPeerName" style="font-size:17px;">Friend</h4>
-        <span id="chatPeerCode" style="font-size:12px; color:#00f2fe;">ID: ----</span>
-      </div>
-      <div style="display:flex; gap:8px;">
-        <button class="icon-pill-btn" onclick="triggerCallFromChat(false)">📞</button>
-        <button class="icon-pill-btn" onclick="triggerCallFromChat(true)">📹</button>
-        <button class="glass-btn-sm" onclick="closeChat()">बंद</button>
-      </div>
-    </div>
-    <div id="messagesArea" class="messages-area"></div>
-    <div class="chat-input-bar liquid-glass">
-      <input type="text" id="msgInput" placeholder="मैसेज लिखें..." onkeypress="if(event.key==='Enter') sendMessage()" />
-      <button class="glass-btn-sm" onclick="sendMessage()">भेजें</button>
-    </div>
+  <!-- Reply Preview Bar -->
+  <div id="replyBar" style="display:none;padding:8px 14px;background:var(--bg-elevated);border-bottom:1px solid var(--border-glass);font-size:12px;justify-content:space-between;align-items:center;">
+    <span id="replyPreviewText">Replying to...</span>
+    <button onclick="cancelReply()" style="background:none;border:none;color:var(--accent);font-weight:bold;">✕</button>
   </div>
 
-  <!-- रीयल-टाइम ऑडियो/वीडियो कॉलिंग स्क्रीन (Liquid Glass) -->
-  <div id="callOverlay" class="call-overlay">
-    <div style="text-align:center;">
-      <h2 id="callTitleName" style="font-size:24px; margin-bottom:6px;">Calling...</h2>
-      <p id="callStatusText" style="color:#00f2fe; font-size:14px;">कनेक्ट हो रहा है...</p>
-    </div>
+  <div id="messagesContainer" class="messages-area"></div>
 
-    <div class="video-stage liquid-glass">
-      <video id="remoteVideo" autoplay playsinline></video>
-      <video id="localVideo" autoplay playsinline muted></video>
-    </div>
-
-    <!-- इनकमिंग कॉल बटन -->
-    <div id="incomingCallControls" class="call-controls liquid-glass" style="display:none;">
-      <button class="ctrl-btn ctrl-accept" onclick="acceptIncomingNow()">📞</button>
-      <button class="ctrl-btn ctrl-end" onclick="endCallNow()">✕</button>
-    </div>
-
-    <!-- एक्टिव कॉल बटन -->
-    <div id="activeCallControls" class="call-controls liquid-glass">
-      <button class="ctrl-btn" id="micToggleBtn" onclick="handleMicToggle()">🎙️</button>
-      <button class="ctrl-btn" id="camToggleBtn" onclick="handleCamToggle()">📷</button>
-      <button class="ctrl-btn ctrl-end" onclick="endCallNow()">✕</button>
-    </div>
+  <!-- Chat Input Bar (Full Quality Media + Voice Note + View Once) -->
+  <div style="padding:10px;background:var(--bg-card);border-top:1px solid var(--border-glass);display:flex;gap:8px;align-items:center;">
+    <button class="icon-btn" onclick="document.getElementById('rawMediaInput').click()" title="Send Full-Quality Photo/Video/File">📎</button>
+    <input type="file" id="rawMediaInput" accept="image/*,video/*,audio/*,.pdf,.doc,.docx" style="display:none;" onchange="sendRawMediaFile(event)">
+    <button class="icon-btn" id="viewOnceBtn" onclick="toggleViewOnce()" title="View Once">1️⃣</button>
+    <input type="text" id="msgInputBox" class="vybe-input" style="border-radius:18px;padding:10px 14px;" placeholder="Message or @vybe..." oninput="notifyTyping()">
+    <button class="icon-btn" id="micRecordBtn" onmousedown="startVoiceNote()" onmouseup="stopVoiceNote()" ontouchstart="startVoiceNote()" ontouchend="stopVoiceNote()">🎤</button>
+    <button class="btn-primary" style="padding:10px 14px;border-radius:18px;" onclick="sendTextMessage()">➤</button>
   </div>
+</div>
 
-  <!-- Firebase + Calling + Remote Config & FCM इंटीग्रेशन -->
-  <script type="module">
-    import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
-    import { getDatabase, ref, set, get, push, onValue, update } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-database.js";
-    import { checkRemoteUpdates, setupFCM, showLiquidGlassToast } from "./config-fcm.js";
-    import { startWebRTCCall, listenIncomingCalls, acceptWebRTCCall, toggleMicMute, toggleVideoCamera, hangupWebRTCCall } from "./calling.js";
+<!-- FULL-SCREEN PHOTO ZOOM VIEWER -->
+<div id="photoZoomViewer" class="zoom-viewer">
+  <div style="position:absolute;top:16px;right:16px;display:flex;gap:10px;">
+    <button class="btn-glass" onclick="toggleZoomScale()">🔍 Zoom</button>
+    <a id="downloadRawImgBtn" class="btn-glass" download="VYBE_FullQuality.jpg" style="text-decoration:none;">⬇ Save</a>
+    <button class="btn-primary" onclick="closePhotoZoom()">✕</button>
+  </div>
+  <img id="zoomedImageEl" src="" ondblclick="toggleZoomScale()">
+</div>
 
-    const firebaseConfig = {
-      apiKey: "AIzaSyCWxa_PQVGbpDCO-ShmQrCFGSJYpl1zlQk",
-      authDomain: "vybe-2-feb7f.firebaseapp.com",
-      databaseURL: "https://vybe-2-feb7f-default-rtdb.asia-southeast1.firebasedatabase.app",
-      projectId: "vybe-2-feb7f",
-      storageBucket: "vybe-2-feb7f.firebasestorage.app",
-      messagingSenderId: "601931507286",
-      appId: "1:601931507286:web:445ed88b42724edef8bdf7"
-    };
+<!-- 4-DIGIT KEYPAD DIALER MODAL -->
+<div id="dialerModal" class="fullscreen-modal" style="justify-content:center;align-items:center;padding:24px;">
+  <h3 style="margin-bottom:6px;">Dial 4-Digit VYBE Code</h3>
+  <input type="tel" id="dialCodeInput" maxlength="4" class="vybe-input" style="width:180px;text-align:center;font-size:30px;letter-spacing:10px;margin:12px 0;" placeholder="0000">
+  <div style="display:flex;gap:12px;margin-top:10px;">
+    <button class="btn-primary" onclick="connectByDialCode('voice')">📞 Voice Call</button>
+    <button class="btn-primary" onclick="connectByDialCode('video')">📹 Video Call</button>
+  </div>
+  <button class="btn-glass" style="margin-top:20px;" onclick="document.getElementById('dialerModal').classList.remove('open')">Close</button>
+</div>
 
-    const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
-    const db = getDatabase(app);
+<!-- IN-APP CAMERA MODAL -->
+<div id="cameraModal" class="fullscreen-modal">
+  <header class="vybe-header">
+    <button class="icon-btn" onclick="closeCameraModal()">✕</button>
+    <span>VYBE Full-HD Camera</span>
+    <button class="icon-btn" onclick="flipCameraFacing()">🔄</button>
+  </header>
+  <video id="cameraVideoStream" autoplay playsinline style="flex:1;width:100%;object-fit:cover;background:#000;"></video>
+  <div style="padding:18px;text-align:center;background:var(--bg-card);">
+    <button class="btn-primary" style="width:64px;height:64px;border-radius:50%;font-size:20px;" onclick="captureRawPhoto()">📸</button>
+  </div>
+</div>
 
-    const myName = localStorage.getItem('vybe_user_name');
-    const myCode = localStorage.getItem('vybe_user_code');
+<!-- BOTTOM 4-TAB BAR -->
+<nav class="bottom-nav">
+  <button class="nav-item active" id="nav-chatsTab" onclick="switchTab('chatsTab')">💬<span data-i18n="tab_chats">Chats</span></button>
+  <button class="nav-item" id="nav-updatesTab" onclick="switchTab('updatesTab')">⭕<span data-i18n="tab_updates">Updates</span></button>
+  <button class="nav-item" id="nav-communitiesTab" onclick="switchTab('communitiesTab')">👥<span data-i18n="tab_comm">Communities</span></button>
+  <button class="nav-item" id="nav-callsTab" onclick="switchTab('callsTab')">📞<span data-i18n="tab_calls">Calls</span></button>
+</nav>
 
-    if (!myName || !myCode) {
-      window.location.assign('./login.html');
-    }
-
-    // हेडर और प्रोफ़ाइल अपडेट करें
-    document.getElementById('headerUserBadge').innerText = `ID: ${myCode}`;
-    document.getElementById('profileName').innerText = myName;
-    document.getElementById('profileCode').innerText = `पर्सनल कोड: ${myCode}`;
-    document.getElementById('profileAvatar').innerText = myName.charAt(0).toUpperCase();
-
-    // ऑनलाइन स्टेटस सेव करें
-    update(ref(db, `users/${myCode}`), { online: true, lastSeen: Date.now() }).catch(() => {});
-
-    // Remote Config अपडेट चेक और FCM सेटअप चालू करें
-    checkRemoteUpdates();
-    setupFCM(myCode);
-
-    // टैब बदलने का फ़ंक्शन
-    window.switchTab = function(tabName, el) {
-      document.querySelectorAll('.tab-section').forEach(s => s.classList.remove('active'));
-      document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
-      document.getElementById('tab-' + tabName).classList.add('active');
-      el.classList.add('active');
-    };
-
-    window.logoutUser = function() {
-      localStorage.removeItem('vybe_logged_in');
-      window.location.assign('./login.html');
-    };
-
-    // लाइव यूज़र्स लिस्ट लोड करें
-    onValue(ref(db, 'users'), (snap) => {
-      const list = document.getElementById('usersList');
-      const callsList = document.getElementById('callsUserList');
-      list.innerHTML = '';
-      callsList.innerHTML = '';
-
-      snap.forEach((child) => {
-        const u = child.val();
-        if (!u || u.code === myCode) return;
-
-        const cardHTML = `
-          <div class="item-left" onclick="openChat('${u.code}', '${u.name}')">
-            <div class="avatar">
-              ${u.name.charAt(0).toUpperCase()}
-              ${u.online ? '<span class="online-dot"></span>' : ''}
-            </div>
-            <div class="item-info">
-              <h4>${u.name}</h4>
-              <p>कोड: ${u.code} • ${u.online ? 'ऑनलाइन' : 'ऑफलाइन'}</p>
-            </div>
-          </div>
-          <div class="call-actions">
-            <button class="icon-pill-btn" onclick="initiateCall('${u.code}', '${u.name}', false)">📞</button>
-            <button class="icon-pill-btn" onclick="initiateCall('${u.code}', '${u.name}', true)">📹</button>
-          </div>
-        `;
-
-        const card1 = document.createElement('div');
-        card1.className = 'item-card liquid-glass';
-        card1.innerHTML = cardHTML;
-        list.appendChild(card1);
-
-        const card2 = document.createElement('div');
-        card2.className = 'item-card liquid-glass';
-        card2.innerHTML = cardHTML;
-        callsList.appendChild(card2);
-      });
-    });
-
-        // 4-अंक कोड से दोस्त खोजें
-    window.searchAndAddFriend = async function() {
-      const code = document.getElementById('friendCodeInput').value.trim();
-      if (code.length !== 4) {
-        showLiquidGlassToast("VYBE", "कृपया 4-अंकों का सही कोड डालें।");
-        return;
-      }
-      const snap = await get(ref(db, 'users/' + code));
-      if (snap.exists()) {
-        const friend = snap.val();
-        document.getElementById('friendCodeInput').value = '';
-        openChat(friend.code, friend.name);
-      } else {
-        showLiquidGlassToast("VYBE", "इस कोड का कोई यूज़र नहीं मिला।");
-      }
-    };
-
-    // रीयल-टाइम चैट सिस्टम
-    let currentRoomId = null;
-    let activePeerCode = null;
-    let activePeerName = null;
-
-    window.openChat = function(peerCode, peerName) {
-      activePeerCode = peerCode;
-      activePeerName = peerName;
-      document.getElementById('chatPeerName').innerText = peerName;
-      document.getElementById('chatPeerCode').innerText = 'ID: ' + peerCode;
-      document.getElementById('chatModal').classList.add('open');
-
-      currentRoomId = [myCode, peerCode].sort().join('_');
-      onValue(ref(db, 'chats/' + currentRoomId), (snap) => {
-        const area = document.getElementById('messagesArea');
-        area.innerHTML = '';
-        snap.forEach((m) => {
-          const data = m.val();
-          const div = document.createElement('div');
-          div.className = 'msg-bubble ' + (data.sender === myCode ? 'msg-me' : 'msg-other');
-          div.innerText = data.text;
-          area.appendChild(div);
-        });
-        area.scrollTop = area.scrollHeight;
-      });
-    };
-
-    window.closeChat = function() {
-      document.getElementById('chatModal').classList.remove('open');
-      currentRoomId = null;
-    };
-
-    window.sendMessage = async function() {
-      const input = document.getElementById('msgInput');
-      const text = input.value.trim();
-      if (!text || !currentRoomId) return;
-      input.value = '';
-      await push(ref(db, 'chats/' + currentRoomId), {
-        sender: myCode,
-        text: text,
-        time: Date.now()
-      });
-    };
-
-    // रीयल-टाइम स्टेटस सिस्टम
-    window.postNewStatus = async function() {
-      const statusText = prompt('अपना स्टेटस लिखें:');
-      if (!statusText || !statusText.trim()) return;
-      await set(ref(db, 'statuses/' + myCode), {
-        name: myName,
-        code: myCode,
-        text: statusText.trim(),
-        time: Date.now()
-      });
-    };
-
-    onValue(ref(db, 'statuses'), (snap) => {
-      const list = document.getElementById('statusList');
-      list.innerHTML = '';
-      snap.forEach((child) => {
-        const st = child.val();
-        const card = document.createElement('div');
-        card.className = 'item-card liquid-glass';
-        card.innerHTML = `
-          <div class="item-left">
-            <div class="status-ring">
-              <div class="avatar">${st.name.charAt(0).toUpperCase()}</div>
-            </div>
-            <div class="item-info">
-              <h4>${st.name} (${st.code})</h4>
-              <p>${st.text}</p>
-            </div>
-          </div>
-        `;
-        list.appendChild(card);
-      });
-    });
-
-    // रीयल-टाइम WebRTC कॉलिंग कंट्रोल
-    let pendingIncomingCall = null;
-    let activeCallTargetNode = null;
-
-    window.triggerCallFromChat = function(isVideo) {
-      if (activePeerCode && activePeerName) {
-        initiateCall(activePeerCode, activePeerName, isVideo);
-      }
-    };
-
-    window.initiateCall = function(targetCode, targetName, isVideo) {
-      activeCallTargetNode = targetCode;
-      document.getElementById('callTitleName').innerText = targetName;
-      document.getElementById('callStatusText').innerText = isVideo ? "वीडियो कॉल लग रही है..." : "ऑडियो कॉल लग रही है...";
-      document.getElementById('incomingCallControls').style.display = 'none';
-      document.getElementById('activeCallControls').style.display = 'flex';
-      document.getElementById('callOverlay').classList.add('open');
-
-      startWebRTCCall(db, myCode, myName, targetCode, targetName, isVideo, {
-        onLocalStream: (stream) => { document.getElementById('localVideo').srcObject = stream; },
-        onRemoteStream: (stream) => { document.getElementById('remoteVideo').srcObject = stream; },
-        onConnected: () => { document.getElementById('callStatusText').innerText = "कॉल कनेक्टेड • लाइव"; },
-        onCallEnded: () => { document.getElementById('callOverlay').classList.remove('open'); }
-      });
-    };
-
-    // इनकमिंग कॉल सुनें
-    listenIncomingCalls(db, myCode, (callData) => {
-      pendingIncomingCall = callData;
-      activeCallTargetNode = myCode;
-      document.getElementById('callTitleName').innerText = callData.callerName;
-      document.getElementById('callStatusText').innerText = callData.type === "video" ? "इनकमिंग वीडियो कॉल..." : "इनकमिंग ऑडियो कॉल...";
-      document.getElementById('incomingCallControls').style.display = 'flex';
-      document.getElementById('activeCallControls').style.display = 'none';
-      document.getElementById('callOverlay').classList.add('open');
-    });
-
-    window.acceptIncomingNow = function() {
-      if (!pendingIncomingCall) return;
-      document.getElementById('incomingCallControls').style.display = 'none';
-      document.getElementById('activeCallControls').style.display = 'flex';
-      document.getElementById('callStatusText').innerText = "कनेक्ट हो रहा है...";
-
-      acceptWebRTCCall(db, myCode, pendingIncomingCall, {
-        onLocalStream: (stream) => { document.getElementById('localVideo').srcObject = stream; },
-        onRemoteStream: (stream) => { document.getElementById('remoteVideo').srcObject = stream; },
-        onConnected: () => { document.getElementById('callStatusText').innerText = "कॉल कनेक्टेड • लाइव"; },
-        onCallEnded: () => { document.getElementById('callOverlay').classList.remove('open'); }
-      });
-    };
-
-    window.handleMicToggle = function() {
-      const muted = toggleMicMute();
-      document.getElementById('micToggleBtn').style.opacity = muted ? "0.45" : "1";
-    };
-
-    window.handleCamToggle = function() {
-      const off = toggleVideoCamera();
-      document.getElementById('camToggleBtn').style.opacity = off ? "0.45" : "1";
-    };
-
-    window.endCallNow = function() {
-      hangupWebRTCCall(db, activeCallTargetNode, () => {
-        document.getElementById('callOverlay').classList.remove('open');
-        pendingIncomingCall = null;
-      });
-    };
-  </script>
-
+<!-- Firebase v9 Compat SDKs -->
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-storage-compat.js"></script>
+<script src="auth.js"></script>
+<script src="chat-engine.js"></script>
+<script src="calls-media.js"></script>
 </body>
 </html>
