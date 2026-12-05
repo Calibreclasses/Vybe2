@@ -1,90 +1,93 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>VYBE — Verify & Claim Code</title>
-  <link rel="stylesheet" href="style.css">
-  <style>
-    .auth-container {
-      max-width: 390px;
-      margin: 48px auto;
-      padding: 28px 22px;
-      border-radius: 24px;
-      background: var(--bg-card);
-      backdrop-filter: blur(var(--blur));
-      -webkit-backdrop-filter: blur(var(--blur));
-      border: 1px solid var(--border-glass);
-      text-align: center;
-    }
-    .code-box {
-      width: 190px;
-      font-size: 32px;
-      letter-spacing: 12px;
-      text-align: center;
-      padding: 12px;
-      margin: 14px 0;
-      border-radius: 16px;
-      border: 1px solid var(--accent);
-      background: var(--bg-deep);
-      color: var(--accent);
-      font-weight: 800;
-      outline: none;
-    }
-    .dp-preview {
-      width: 86px;
-      height: 86px;
-      border-radius: 50%;
-      margin: 12px auto;
-      background: var(--bg-elevated);
-      border: 1px solid var(--accent);
-      display: grid;
-      place-items: center;
-      overflow: hidden;
-      cursor: pointer;
-    }
-    .dp-preview img { width: 100%; height: 100%; object-fit: cover; }
-  </style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>VYBE - Login</title>
+  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
 </head>
-<body>
+<body style="display:flex;align-items:center;justify-content:center;min-height:100vh;padding:16px;">
+  <div class="liquid-bg"></div>
 
-<div class="auth-container">
-  <div class="vybe-logo" style="font-size:28px;margin-bottom:4px;">VYBE</div>
-  <p style="color:var(--text-dim);font-size:13px;margin-top:0;">Monochrome Liquid Glass Messenger</p>
-
-  <!-- STEP 1: Google Account Verification -->
-  <div id="stepGoogle">
-    <button class="btn-primary" style="width:100%;margin-top:16px;" onclick="verifyGoogleAccount()">
-      Continue with Google
-    </button>
-    <p id="loginMsg" style="color:var(--text-dim);font-size:12px;margin-top:12px;"></p>
-  </div>
-
-  <!-- STEP 2: Custom 4-Digit Code + Full-Quality DP Setup -->
-  <div id="stepSetup" style="display:none;">
-    <p id="verifiedBanner" style="font-size:12px;color:var(--accent);"></p>
-
-    <div class="dp-preview" onclick="document.getElementById('dpInput').click()">
-      <img id="dpPreviewImg" src="" style="display:none;">
-      <span id="dpPlaceholder" style="font-size:12px;color:var(--text-dim);">+ Add DP</span>
+  <div class="glass-card" style="width:100%;max-width:390px;padding:22px;">
+    <div style="text-align:center;margin-bottom:16px;">
+      <div class="logo-orb" style="margin:0 auto 8px;">V</div>
+      <h2 style="margin:0;">VYBE</h2>
+      <small style="opacity:0.75;">Pure Liquid Glass Messenger</small>
     </div>
-    <input type="file" id="dpInput" accept="image/*" style="display:none;" onchange="previewSelectedDP(event)">
 
-    <p style="font-size:13px;margin:14px 0 4px;">अपना मनपसंद 4-अंकों का कोड चुनें:</p>
-    <input type="tel" id="userCustomCode" class="code-box" maxlength="4" placeholder="0000" oninput="checkLiveCode()">
-    <div id="codeStatusText" style="font-size:12px;min-height:18px;margin-bottom:14px;"></div>
+    <!-- 3 Mode Switch Tabs: Email / Phone OTP / Sign Up -->
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-bottom:16px;">
+      <button type="button" id="tabLoginBtn" class="btn-primary" style="padding:10px 6px;font-size:13px;" onclick="toggleAuthTab('login')">Email</button>
+      <button type="button" id="tabPhoneBtn" class="btn-glass" style="padding:10px 6px;font-size:13px;" onclick="toggleAuthTab('phone')">Phone OTP</button>
+      <button type="button" id="tabSignupBtn" class="btn-glass" style="padding:10px 6px;font-size:13px;" onclick="toggleAuthTab('signup')">Sign Up</button>
+    </div>
 
-    <button class="btn-primary" id="saveProfileBtn" style="width:100%;" onclick="completeAccountSetup()" disabled>
-      Lock Code & Enter VYBE
+    <!-- 1. Email Login Form -->
+    <div id="loginForm">
+      <input type="email" id="loginEmail" class="glass-input" placeholder="Email" style="margin-bottom:10px;" />
+      <input type="password" id="loginPass" class="glass-input" placeholder="Password" style="margin-bottom:14px;" />
+      <button type="button" id="emailLoginBtn" class="btn-primary" style="width:100%;margin-bottom:12px;" onclick="handleEmailLogin()">Login with Email</button>
+    </div>
+
+    <!-- 2. Phone Number OTP Form -->
+    <div id="phoneForm" style="display:none;">
+      <div id="phoneStep1">
+        <div style="display:flex;gap:8px;margin-bottom:12px;">
+          <input type="text" id="countryCodeInput" class="glass-input" value="+91" style="width:72px;text-align:center;font-weight:600;" />
+          <input type="tel" id="phoneNumInput" maxlength="10" class="glass-input" placeholder="10-digit Mobile Number" />
+        </div>
+        <div id="recaptcha-container" style="margin-bottom:10px;"></div>
+        <button type="button" id="sendOtpBtn" class="btn-primary" style="width:100%;" onclick="handleSendPhoneOTP()">
+          <i class="fa-solid fa-comment-sms"></i> Send OTP
+        </button>
+      </div>
+
+      <div id="phoneStep2" style="display:none;">
+        <p style="font-size:12px;opacity:0.8;margin:0 0 8px 0;text-align:center;">Enter 6-digit OTP sent to your number</p>
+        <input type="text" id="otpCodeInput" maxlength="6" class="glass-input" style="text-align:center;font-size:20px;letter-spacing:6px;margin-bottom:12px;" placeholder="••••••" />
+        <button type="button" id="verifyOtpBtn" class="btn-primary" style="width:100%;margin-bottom:8px;" onclick="handleVerifyPhoneOTP()">Verify & Login</button>
+        <button type="button" class="btn-glass" style="width:100%;padding:8px;font-size:12px;" onclick="resetPhoneStep()">Change Number</button>
+      </div>
+    </div>
+
+    <!-- 3. Email Signup Form -->
+    <div id="signupForm" style="display:none;">
+      <div style="text-align:center;margin-bottom:12px;">
+        <label style="cursor:pointer;display:inline-block;">
+          <div style="width:64px;height:64px;border-radius:50%;border:1px dashed rgba(255,255,255,0.4);display:flex;align-items:center;justify-content:center;overflow:hidden;margin:0 auto;">
+            <i id="dpPlaceholderIcon" class="fa-solid fa-camera"></i>
+            <img id="signupDpPreview" src="" alt="" style="display:none;width:100%;height:100%;object-fit:cover;" />
+          </div>
+          <small style="display:block;margin-top:4px;opacity:0.75;">Add Photo</small>
+          <input type="file" id="regDpFile" accept="image/*" style="display:none;" onchange="previewSignupDP(event)" />
+        </label>
+      </div>
+      <input type="text" id="regName" class="glass-input" placeholder="Your Name" style="margin-bottom:10px;" />
+      <input type="email" id="regEmail" class="glass-input" placeholder="Email" style="margin-bottom:10px;" />
+      <input type="password" id="regPass" class="glass-input" placeholder="Password (min 6 chars)" style="margin-bottom:10px;" />
+      <input type="text" id="regCode" maxlength="4" class="glass-input" placeholder="4-Digit VYBE Code (optional)" style="margin-bottom:14px;" />
+      <button type="button" id="signupSubmitBtn" class="btn-primary" style="width:100%;" onclick="handleSignup()">Create Account</button>
+    </div>
+
+    <!-- Divider & Google Sign-In Button (Always Visible) -->
+    <div style="display:flex;align-items:center;gap:10px;margin:14px 0;opacity:0.5;font-size:12px;">
+      <hr style="flex:1;border:0;border-top:1px solid rgba(255,255,255,0.25);" />
+      <span>OR</span>
+      <hr style="flex:1;border:0;border-top:1px solid rgba(255,255,255,0.25);" />
+    </div>
+
+    <button type="button" id="googleLoginBtn" class="btn-glass" style="width:100%;" onclick="handleGoogleLogin()">
+      <i class="fa-brands fa-google"></i> Continue with Google
     </button>
   </div>
-</div>
 
-<!-- Firebase v9 Compat SDKs -->
-<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-storage-compat.js"></script>
-<script src="auth.js"></script>
+  <!-- Firebase Compat SDKs -->
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-storage-compat.js"></script>
+  <script src="auth.js"></script>
 </body>
 </html>
