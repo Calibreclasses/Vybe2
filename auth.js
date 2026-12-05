@@ -1,5 +1,5 @@
 // =========================================================
-// VYBE - Firebase Setup, 4-Digit Auth & Multi-Language Engine
+// VYBE - Firebase Setup, 4-Digit Auth & Flicker-Free Guard
 // =========================================================
 
 const firebaseConfig = {
@@ -12,6 +12,12 @@ const firebaseConfig = {
   appId: "1:601931507286:web:445ed88b42724edef8bdf7",
   measurementId: "G-FXXEKVD93R"
 };
+
+// लॉगिन चेक होने तक चैट स्क्रीन (index.html) की झलक रोकने के लिए तुरंत छिपाएं
+const isLoginPageInit = window.location.pathname.endsWith('login.html');
+if (!isLoginPageInit) {
+  document.documentElement.style.visibility = 'hidden';
+}
 
 if (!firebase.apps.length) {
   firebase.initializeApp(firebaseConfig);
@@ -197,7 +203,7 @@ async function handleSignup() {
       lastSeen: Date.now()
     });
     await db.ref('codes/' + code).set(uid);
-    window.location.href = 'index.html';
+    window.location.replace('index.html');
   } catch (err) {
     alert("Signup Error: " + err.message);
   }
@@ -209,7 +215,7 @@ async function handleEmailLogin() {
   if (!email || !pass) return alert("Email और Password डालें।");
   try {
     await auth.signInWithEmailAndPassword(email, pass);
-    window.location.href = 'index.html';
+    window.location.replace('index.html');
   } catch (err) {
     alert("Login Error: " + err.message);
   }
@@ -235,7 +241,7 @@ async function handleGoogleLogin() {
       });
       await db.ref('codes/' + code).set(user.uid);
     }
-    window.location.href = 'index.html';
+    window.location.replace('index.html');
   } catch (err) {
     alert("Google Login Error: " + err.message);
   }
@@ -243,11 +249,11 @@ async function handleGoogleLogin() {
 
 function logoutVybe() {
   auth.signOut().then(() => {
-    window.location.href = 'login.html';
+    window.location.replace('login.html');
   });
 }
 
-// 3. Auth Guard & App Lock Check on Main App
+// 3. Flicker-Free Auth Guard & App Lock Check
 document.addEventListener('DOMContentLoaded', () => {
   applyLanguage(currentLang);
   const savedTheme = localStorage.getItem('vybe_theme');
@@ -262,9 +268,12 @@ document.addEventListener('DOMContentLoaded', () => {
   const isLoginPage = window.location.pathname.endsWith('login.html');
   auth.onAuthStateChanged(user => {
     if (!user && !isLoginPage) {
-      window.location.href = 'login.html';
+      window.location.replace('login.html');
     } else if (user && isLoginPage) {
-      window.location.href = 'index.html';
+      window.location.replace('index.html');
+    } else {
+      // लॉगिन कन्फ़र्म होने के बाद ही स्क्रीन दिखाएं
+      document.documentElement.style.visibility = 'visible';
     }
   });
 });
@@ -292,4 +301,3 @@ function setupAppPin() {
     }
   }
 }
-
