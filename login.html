@@ -17,22 +17,15 @@
       <small style="opacity:0.75;">Pure Liquid Glass Messenger</small>
     </div>
 
-    <!-- 3 Mode Switch Tabs: Email / Phone OTP / Sign Up -->
+    <!-- 3 Mode Switch Tabs: Phone OTP / Email / Sign Up -->
     <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-bottom:16px;">
-      <button type="button" id="tabLoginBtn" class="btn-primary" style="padding:10px 6px;font-size:13px;" onclick="toggleAuthTab('login')">Email</button>
-      <button type="button" id="tabPhoneBtn" class="btn-glass" style="padding:10px 6px;font-size:13px;" onclick="toggleAuthTab('phone')">Phone OTP</button>
+      <button type="button" id="tabPhoneBtn" class="btn-primary" style="padding:10px 6px;font-size:13px;" onclick="toggleAuthTab('phone')">Phone OTP</button>
+      <button type="button" id="tabLoginBtn" class="btn-glass" style="padding:10px 6px;font-size:13px;" onclick="toggleAuthTab('login')">Email</button>
       <button type="button" id="tabSignupBtn" class="btn-glass" style="padding:10px 6px;font-size:13px;" onclick="toggleAuthTab('signup')">Sign Up</button>
     </div>
 
-    <!-- 1. Email Login Form -->
-    <div id="loginForm">
-      <input type="email" id="loginEmail" class="glass-input" placeholder="Email" style="margin-bottom:10px;" />
-      <input type="password" id="loginPass" class="glass-input" placeholder="Password" style="margin-bottom:14px;" />
-      <button type="button" id="emailLoginBtn" class="btn-primary" style="width:100%;margin-bottom:12px;" onclick="handleEmailLogin()">Login with Email</button>
-    </div>
-
-    <!-- 2. Phone Number OTP Form -->
-    <div id="phoneForm" style="display:none;">
+    <!-- 1. Phone Number OTP Form (Default) -->
+    <div id="phoneForm">
       <div id="phoneStep1">
         <div style="display:flex;gap:8px;margin-bottom:12px;">
           <input type="text" id="countryCodeInput" class="glass-input" value="+91" style="width:72px;text-align:center;font-weight:600;" />
@@ -52,7 +45,14 @@
       </div>
     </div>
 
-    <!-- 3. Email Signup Form -->
+    <!-- 2. Email Login Form -->
+    <div id="loginForm" style="display:none;">
+      <input type="email" id="loginEmail" class="glass-input" placeholder="Email" style="margin-bottom:10px;" />
+      <input type="password" id="loginPass" class="glass-input" placeholder="Password" style="margin-bottom:14px;" />
+      <button type="button" id="emailLoginBtn" class="btn-primary" style="width:100%;" onclick="handleEmailLogin()">Login with Email</button>
+    </div>
+
+    <!-- 3. Email + Mobile Signup Form -->
     <div id="signupForm" style="display:none;">
       <div style="text-align:center;margin-bottom:12px;">
         <label style="cursor:pointer;display:inline-block;">
@@ -65,13 +65,13 @@
         </label>
       </div>
       <input type="text" id="regName" class="glass-input" placeholder="Your Name" style="margin-bottom:10px;" />
+      <input type="tel" id="regPhone" maxlength="10" class="glass-input" placeholder="10-digit Mobile Number" style="margin-bottom:10px;" />
       <input type="email" id="regEmail" class="glass-input" placeholder="Email" style="margin-bottom:10px;" />
-      <input type="password" id="regPass" class="glass-input" placeholder="Password (min 6 chars)" style="margin-bottom:10px;" />
-      <input type="text" id="regCode" maxlength="4" class="glass-input" placeholder="4-Digit VYBE Code (optional)" style="margin-bottom:14px;" />
+      <input type="password" id="regPass" class="glass-input" placeholder="Password (min 6 chars)" style="margin-bottom:14px;" />
       <button type="button" id="signupSubmitBtn" class="btn-primary" style="width:100%;" onclick="handleSignup()">Create Account</button>
     </div>
 
-    <!-- Divider & Google Sign-In Button (Always Visible) -->
+    <!-- Divider & Google Sign-In Button -->
     <div style="display:flex;align-items:center;gap:10px;margin:14px 0;opacity:0.5;font-size:12px;">
       <hr style="flex:1;border:0;border-top:1px solid rgba(255,255,255,0.25);" />
       <span>OR</span>
